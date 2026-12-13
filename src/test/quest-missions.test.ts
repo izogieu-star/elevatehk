@@ -214,3 +214,11 @@ describe("games hall", () => {
     expect(MISSION_GAMES).toEqual(["crane", "packing", "chameleon"]);
   });
 });
+describe("mission rewards", () => {
+  it("counts the three mission games toward the goal and streak, but not the two word games", async () => {
+    const { isMission, MISSION_MINUTES } = await import("@/lib/quest-rules");
+    expect(["crane", "packing", "chameleon"].every(isMission)).toBe(true);
+    expect(["runner", "glide"].some(isMission)).toBe(false);
+    expect(MISSION_MINUTES).toBeGreaterThan(0);
+  });
+});

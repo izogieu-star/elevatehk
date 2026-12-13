@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## WordQuest architecture
+
 - Keep learning screens under the Cloud-authenticated route layout; its account eligibility gate prevents pending learners from rendering learning screens.
 - Keep private reads scoped to the authenticated Cloud client; privileged writes must verify learner eligibility before using the generated server-only client.
 - Award XP atomically through `award_learning` with unique daily activity keys so retries cannot duplicate rewards.
@@ -43,3 +46,9 @@ use the editor.
 - Route all sound and vibration through `src/lib/feedback.ts` so the single mute switch silences both.
 - Record staircase steps in `path_progress` from the server function that completes the activity, never from the browser, so steps cannot be claimed without finishing.
 - Development-only check hooks: `?climb=N` on a staircase screen previews N finished steps, and `window.__wq.sim(seconds)` / `window.__wq.state` fast-forward and read the running game.
+- List a game in `src/game/registry.ts` only once it is playable; the Games page, the server's accepted game names and the mission/word split all read that list, so no placeholder card can appear.
+- Build each mission game on `useMission` and `MissionLayout` in `src/components/quest/game-frame.tsx` with its screen in `src/components/quest/games`, so clock, pause, result screen and saving behave the same everywhere.
+- Use `src/game/sim/difficulty.ts` for in-round difficulty in every mission game, so the step-up and ease-off rule is defined once.
+- Save mission rounds as activity kind `mission` (word games stay `game`): `learning_stats` counts every kind except `game` toward the streak, and `award_learning` caps both kinds together per day.
+- Update `game_progress` only through `record_game_progress` from `saveGame`, and only when the round's score row was newly inserted, so retries cannot count a mission twice.
+- `window.__wq.solve()` (development only) plays one right move in a mission game for browser checks.
