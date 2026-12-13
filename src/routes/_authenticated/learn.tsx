@@ -9,6 +9,11 @@ import { completeQuiz, personalizedExample } from "@/lib/quest.functions";
 import { hkDay, matchesAnswer } from "@/lib/quest-rules";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
+import { feedback as play } from "@/lib/feedback";
+import { climbPosition } from "@/lib/quest-path";
+import { Celebration } from "@/components/quest/celebrate";
+import { ClimbPanel } from "@/components/quest/climb";
+import { Staircase } from "@/components/quest/staircase";
 export const Route = createFileRoute("/_authenticated/learn")({
   validateSearch: z.object({ mode: z.string().optional(), review: z.boolean().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -29,7 +34,9 @@ function Learn() {
   const navigate = Route.useNavigate();
   const mode = ["meaning", "blank", "spelling"].includes(search.mode ?? "")
     ? (search.mode as "meaning" | "blank" | "spelling")
-    : "learn";
+    : search.mode === "learn" || search.review
+      ? "learn"
+      : "path";
   const words = search.review
     ? content.words.filter((w) =>
         account.reviews.some((r) => r.word_id === w.id && r.due_date <= hkDay()),
@@ -47,14 +54,21 @@ function Learn() {
         }
       />
       <div className="tab-row">
-        {(["learn", "meaning", "blank", "spelling"] as const).map((m) => (
+        {(search.review
+          ? (["learn", "meaning", "blank", "spelling"] as const)
+          : (["path", "learn", "meaning", "blank", "spelling"] as const)
+        ).map((m) => (
           <button
             key={m}
             className={`tab-button ${mode === m ? "active" : ""}`}
-            onClick={() => navigate({ search: (old) => ({ ...old, mode: m }) })}
+            onClick={() => {
+              play("tap");
+              navigate({ search: (old) => ({ ...old, mode: m }) });
+            }}
           >
             {
               {
+                path: "My staircase",
                 learn: "Learn words",
                 meaning: "Meaning match",
                 blank: "Fill the blank",
@@ -64,7 +78,9 @@ function Learn() {
           </button>
         ))}
       </div>
-      {words.length ? (
+      {mode === "path" ? (
+        <ClimbPanel account={account} />
+      ) : words.length ? (
         <WordPractice
           key={`${mode}-${!!search.review}`}
           words={words}
@@ -106,13 +122,19 @@ function WordPractice({
   const [answers, setAnswers] = useState<{ wordId: string; answer: string }[]>([]);
   const [done, setDone] = useState(false);
   const [example, setExample] = useState<string | null>(null);
+  const [burst, setBurst] = useState(0);
+  const { data: account } = useSuspenseQuery(accountOptions());
   const query = useQueryClient();
   const navigate = Route.useNavigate();
   const complete = useServerFn(completeQuiz);
   const personalize = useServerFn(personalizedExample);
   const save = useMutation({
     mutationFn: complete,
-    onSuccess: () => query.invalidateQueries({ queryKey: ["quest-account"] }),
+    onSuccess: () => {
+      play("complete");
+      setBurst((b) => b + 1);
+      return query.invalidateQueries({ queryKey: ["quest-account"] });
+    },
   });
   const ai = useMutation({ mutationFn: personalize, onSuccess: (r) => setExample(r.example) });
   const w = queue[index];
@@ -121,6 +143,8 @@ function WordPractice({
     if (feedback !== null) return;
     const ok = matchesAnswer(value, mode === "meaning" ? w!.meaning : w!.word);
     setFeedback(ok);
+    play(ok ? "correct" : "wrong");
+    if (ok) setBurst((b) => b + 1);
     setAnswers((old) => [...old, { wordId: w!.id, answer: value }]);
     if (!ok && index < words.length) setQueue((old) => [...old, w!]);
   }
@@ -135,11 +159,18 @@ function WordPractice({
   }
   if (done)
     return (
-      <div className="word-stage panel">
+      <div className="word-stage panel round-done">
+        <Celebration burst={burst} />
+        {!review && save.data && (
+          <Staircase userId={account.profile.id} position={climbPosition(account.steps)} compact />
+        )}
         <CheckCircle2 size={38} className="text-primary" />
         <h2 style={{ marginTop: 18 }}>A little more confident.</h2>
         <p style={{ marginTop: 14 }}>
-          You finished the round. Mistakes are part of learning—we’ll bring those words back sooner.
+          {review
+            ? "You finished the round."
+            : "You finished the round and climbed one stone higher."}{" "}
+          Mistakes are part of learning—we’ll bring those words back sooner.
         </p>
         {save.isPending ? (
           <p role="status">Saving your progress…</p>
@@ -183,7 +214,11 @@ function WordPractice({
         <div className="step-bar">
           <span style={{ width: `${(index / queue.length) * 100}%` }} />
         </div>
-        <div className="word-card">
+        <div
+          className={`word-card ${feedback === true ? "is-right" : feedback === false ? "is-wrong" : ""}`}
+          key={index}
+        >
+          <Celebration burst={burst} />
           <span className="tiny-tag">
             {mode === "learn"
               ? "MEET YOUR NEXT WORD"
@@ -226,7 +261,20 @@ function WordPractice({
           ) : mode === "meaning" ? (
             <div className="quiz-options">
               {choices.map((c, i) => (
-                <button key={c.id} disabled={feedback !== null} onClick={() => check(c.meaning)}>
+                <button
+                  key={c.id}
+                  disabled={feedback !== null}
+                  className={
+                    feedback === null
+                      ? ""
+                      : c.id === w.id
+                        ? "right"
+                        : answers[answers.length - 1]?.answer === c.meaning
+                          ? "wrong"
+                          : ""
+                  }
+                  onClick={() => check(c.meaning)}
+                >
                   <span className="text-muted-foreground">{String.fromCharCode(65 + i)}. </span>
                   {c.meaning}
                 </button>

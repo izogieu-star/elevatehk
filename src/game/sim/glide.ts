@@ -1,0 +1,75 @@
+// Skyward Glide rules. Pure TypeScript: right answers lift the bird, time pulls it down.
+import { makeQuestion, type Question, type QuizWord, type Rng } from "./questions";
+export const GLIDE = {
+  JOURNEY: 60,
+  START_ALTITUDE: 0.62,
+  SINK: 0.04,
+  SINK_GROWTH: 0.025,
+  LIFT: 0.2,
+  DIP: 0.08,
+  POINTS: 10,
+  HOME_BONUS: 50,
+  MAX_SCORE: 1000,
+  BOOST_TIME: 0.9,
+} as const;
+export type GlideEvent = "home" | "resting";
+export type GlideState = {
+  time: number;
+  altitude: number;
+  distance: number;
+  score: number;
+  correct: number;
+  answered: number;
+  boost: number;
+  question: Question;
+  outcome: "flying" | "home" | "resting";
+};
+export function createGlide(words: readonly QuizWord[], rng: Rng): GlideState {
+  return {
+    time: 0,
+    altitude: GLIDE.START_ALTITUDE,
+    distance: 0,
+    score: 0,
+    correct: 0,
+    answered: 0,
+    boost: 0,
+    question: makeQuestion(words, rng),
+    outcome: "flying",
+  };
+}
+export function answerGlide(
+  s: GlideState,
+  choice: number,
+  words: readonly QuizWord[],
+  rng: Rng,
+): "lift" | "dip" | null {
+  if (s.outcome !== "flying") return null;
+  const right = choice === s.question.answer;
+  const asked = s.question.options[s.question.answer];
+  s.answered++;
+  if (right) {
+    s.correct++;
+    s.score = Math.min(GLIDE.MAX_SCORE, s.score + GLIDE.POINTS);
+    s.altitude = Math.min(1, s.altitude + GLIDE.LIFT);
+    s.boost = GLIDE.BOOST_TIME;
+  } else s.altitude = Math.max(0, s.altitude - GLIDE.DIP);
+  s.question = makeQuestion(words, rng, asked);
+  return right ? "lift" : "dip";
+}
+export function stepGlide(s: GlideState, dt: number) {
+  const events: GlideEvent[] = [];
+  if (s.outcome !== "flying") return events;
+  s.time += dt;
+  s.boost = Math.max(0, s.boost - dt);
+  s.distance = Math.min(1, s.time / GLIDE.JOURNEY);
+  s.altitude = Math.max(0, s.altitude - (GLIDE.SINK + GLIDE.SINK_GROWTH * s.distance) * dt);
+  if (s.distance >= 1) {
+    s.outcome = "home";
+    s.score = Math.min(GLIDE.MAX_SCORE, s.score + GLIDE.HOME_BONUS);
+    events.push("home");
+  } else if (s.altitude <= 0) {
+    s.outcome = "resting";
+    events.push("resting");
+  }
+  return events;
+}

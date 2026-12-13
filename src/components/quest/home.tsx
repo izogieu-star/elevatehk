@@ -11,14 +11,15 @@ import {
   Sparkles,
   Target,
   Trophy,
-  Grid2X2,
-  Hash,
+  Gem,
+  Bird,
   ChevronRight,
   ShieldCheck,
 } from "lucide-react";
 import questImage from "@/assets/quest.png.asset.json";
 import { useQuestSession } from "./session";
 import { Shell } from "./shell";
+import { ClimbPanel } from "./climb";
 import type { Account } from "@/lib/quest-queries";
 import { statsOf } from "@/lib/quest-queries";
 import { hkDay } from "@/lib/quest-rules";
@@ -67,44 +68,48 @@ export function Home({ account }: { account?: Account }) {
       )}
       <div className="home-columns">
         <div className="home-left">
-          <section className="daily-quest">
-            <img
-              src={questImage.url}
-              alt="An open book and a golden path on a green paper landscape"
-              width={1536}
-              height={1024}
-              fetchPriority="high"
-            />
-            <div className="quest-copy">
-              <span className="quest-label">
-                <Sparkles size={14} /> TODAY’S QUEST
-              </span>
-              <h2>
-                Your words.
-                <br />
-                Your world.
-              </h2>
-              <p>
-                Discover new vocabulary.
-                <br />
-                Put your ideas into words.
-              </p>
-              <div className="quest-meta">
-                <span>
-                  <Clock3 size={14} /> About {goal} min
+          {account ? (
+            <ClimbPanel account={account} />
+          ) : (
+            <section className="daily-quest">
+              <img
+                src={questImage.url}
+                alt="An open book and a golden path on a green paper landscape"
+                width={1536}
+                height={1024}
+                fetchPriority="high"
+              />
+              <div className="quest-copy">
+                <span className="quest-label">
+                  <Sparkles size={14} /> TODAY’S QUEST
                 </span>
-                <span>
-                  <Sparkles size={14} /> Up to 60 XP
-                </span>
+                <h2>
+                  Your words.
+                  <br />
+                  Your world.
+                </h2>
+                <p>
+                  Discover new vocabulary.
+                  <br />
+                  Put your ideas into words.
+                </p>
+                <div className="quest-meta">
+                  <span>
+                    <Clock3 size={14} /> About {goal} min
+                  </span>
+                  <span>
+                    <Sparkles size={14} /> Up to 60 XP
+                  </span>
+                </div>
+                <Link to="/learn" className="primary-button">
+                  Start my quest <ArrowRight size={17} />
+                </Link>
               </div>
-              <Link to="/learn" className="primary-button">
-                Start my quest <ArrowRight size={17} />
-              </Link>
-            </div>
-            <span className="quest-number">
-              01 <span>/ THE DIGITAL WORLD</span>
-            </span>
-          </section>
+              <span className="quest-number">
+                01 <span>/ THE DIGITAL WORLD</span>
+              </span>
+            </section>
+          )}
           <section className="learning-section">
             <div className="section-row">
               <h2>Made for your next step</h2>
@@ -181,15 +186,13 @@ export function Home({ account }: { account?: Account }) {
               </Link>
             </div>
             <div className="game-grid">
-              <Link to="/games" search={{ game: "memory" }} className="mini-game">
-                <div className="mini-grid-art" aria-hidden="true">
-                  {Array.from({ length: 9 }, (_, i) => (
-                    <span key={i} className={[0, 4, 6].includes(i) ? "filled" : ""} />
-                  ))}
-                </div>
+              <Link to="/games" search={{ game: "runner" }} className="mini-game">
+                <span className="game-art runner" aria-hidden="true">
+                  <Gem size={34} />
+                </span>
                 <div>
-                  <span className="tiny-tag">SPOT. REMEMBER. REPEAT.</span>
-                  <h3>Memory Grid</h3>
+                  <span className="tiny-tag">RUN. CHOOSE. COLLECT.</span>
+                  <h3>Word Gem Runner</h3>
                   <p>
                     60 seconds <span>·</span> +5 XP
                   </p>
@@ -198,15 +201,13 @@ export function Home({ account }: { account?: Account }) {
                   <ArrowUpRight size={18} />
                 </span>
               </Link>
-              <Link to="/games" search={{ game: "number" }} className="mini-game number">
-                <div className="number-art" aria-hidden="true">
-                  <span>3</span>
-                  <span>7</span>
-                  <span>2</span>
-                </div>
+              <Link to="/games" search={{ game: "glide" }} className="mini-game number">
+                <span className="game-art glide" aria-hidden="true">
+                  <Bird size={34} />
+                </span>
                 <div>
-                  <span className="tiny-tag">ONE MORE NUMBER.</span>
-                  <h3>Number Span</h3>
+                  <span className="tiny-tag">RIGHT WORDS GIVE LIFT.</span>
+                  <h3>Skyward Glide</h3>
                   <p>
                     60 seconds <span>·</span> +5 XP
                   </p>

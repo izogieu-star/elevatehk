@@ -1,0 +1,91 @@
+// Word Gem Runner rules. Pure TypeScript: the scene only draws this state.
+import { makeQuestion, type Question, type QuizWord, type Rng } from "./questions";
+export const RUNNER = {
+  DURATION: 60,
+  LANES: 3,
+  FIRST_GATE: 46,
+  GATE_GAP: 46,
+  BASE_SPEED: 9,
+  MAX_SPEED: 13,
+  SPEED_PER_STREAK: 0.5,
+  LANE_RATE: 11,
+  GEM: 10,
+  STREAK_BONUS: 2,
+  MAX_STREAK_BONUS: 5,
+  MAX_SCORE: 1000,
+} as const;
+export type Gate = Question & { z: number; picked: number | null };
+export type RunnerEvent = "gem" | "miss" | "over";
+export type RunnerState = {
+  left: number;
+  z: number;
+  lane: number;
+  x: number;
+  speed: number;
+  score: number;
+  streak: number;
+  correct: number;
+  answered: number;
+  gates: Gate[];
+  over: boolean;
+};
+function addGate(s: RunnerState, words: readonly QuizWord[], rng: Rng) {
+  const last = s.gates[s.gates.length - 1];
+  const z = last ? last.z + RUNNER.GATE_GAP : s.z + RUNNER.FIRST_GATE;
+  const avoid = last ? last.options[last.answer] : undefined;
+  s.gates.push({ ...makeQuestion(words, rng, avoid), z, picked: null });
+}
+export function createRunner(words: readonly QuizWord[], rng: Rng): RunnerState {
+  const s: RunnerState = {
+    left: RUNNER.DURATION,
+    z: 0,
+    lane: 1,
+    x: 1,
+    speed: RUNNER.BASE_SPEED,
+    score: 0,
+    streak: 0,
+    correct: 0,
+    answered: 0,
+    gates: [],
+    over: false,
+  };
+  while (s.gates.length < 3) addGate(s, words, rng);
+  return s;
+}
+export function steer(s: RunnerState, dir: -1 | 1) {
+  if (!s.over) s.lane = Math.max(0, Math.min(RUNNER.LANES - 1, s.lane + dir));
+}
+/** The gate the runner is heading for: its meaning is the one on screen. */
+export function currentGate(s: RunnerState) {
+  return s.gates.find((g) => g.picked === null);
+}
+export function stepRunner(s: RunnerState, dt: number, words: readonly QuizWord[], rng: Rng) {
+  const events: RunnerEvent[] = [];
+  if (s.over) return events;
+  s.left = Math.max(0, s.left - dt);
+  s.speed = Math.min(RUNNER.MAX_SPEED, RUNNER.BASE_SPEED + s.streak * RUNNER.SPEED_PER_STREAK);
+  s.z += s.speed * dt;
+  s.x += (s.lane - s.x) * (1 - Math.exp(-RUNNER.LANE_RATE * dt));
+  for (const gate of s.gates) {
+    if (gate.picked !== null || s.z < gate.z) continue;
+    gate.picked = s.lane;
+    s.answered++;
+    if (s.lane === gate.answer) {
+      const bonus = Math.min(s.streak, RUNNER.MAX_STREAK_BONUS) * RUNNER.STREAK_BONUS;
+      s.score = Math.min(RUNNER.MAX_SCORE, s.score + RUNNER.GEM + bonus);
+      s.streak++;
+      s.correct++;
+      events.push("gem");
+    } else {
+      s.streak = 0;
+      events.push("miss");
+    }
+  }
+  s.gates = s.gates.filter((g) => g.z > s.z - 12);
+  while (s.gates.length < 3) addGate(s, words, rng);
+  if (s.left <= 0) {
+    s.over = true;
+    events.push("over");
+  }
+  return events;
+}

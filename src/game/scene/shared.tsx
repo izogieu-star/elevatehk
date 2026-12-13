@@ -1,0 +1,195 @@
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Environment, Lightformer, useAnimations, useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { clone as cloneModel } from "three/examples/jsm/utils/SkeletonUtils.js";
+import climberModel from "@/assets/models/climber.glb.asset.json";
+import cloudModel from "@/assets/models/cloud.glb.asset.json";
+import { INK, SKY } from "./palette";
+
+useGLTF.preload(climberModel.url);
+useGLTF.preload(cloudModel.url);
+
+export function hash(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+export function reducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+/** Scale a model to a height, centre it and put its feet at y = 0. */
+function normalize(object: THREE.Object3D, height: number) {
+  const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+  object.scale.setScalar(height / (size.y || 1));
+  const box = new THREE.Box3().setFromObject(object);
+  const centre = box.getCenter(new THREE.Vector3());
+  object.position.x -= centre.x;
+  object.position.z -= centre.z;
+  object.position.y -= box.min.y;
+  return object;
+}
+export type ClipName = "idle" | "walk" | "jump";
+/** The learner's figure. `clip` is read every frame so callers switch it without re-rendering. */
+export function Climber({ clip, height = 1 }: { clip: RefObject<ClipName>; height?: number }) {
+  const { scene, animations } = useGLTF(climberModel.url);
+  const model = useMemo(() => normalize(cloneModel(scene), height), [scene, height]);
+  const group = useRef<THREE.Group>(null);
+  const { actions, names } = useAnimations(animations, group);
+  const playing = useRef("");
+  useFrame(() => {
+    const want = names.includes(clip.current) ? clip.current : names[0];
+    if (!want || want === playing.current) return;
+    actions[playing.current]?.fadeOut(0.15);
+    actions[want]?.reset().fadeIn(0.15).play();
+    playing.current = want;
+  });
+  return (
+    <group ref={group}>
+      <primitive object={model} />
+    </group>
+  );
+}
+// One soft white material shared by every cloud, kept for the life of the page.
+let cloudMaterial: THREE.MeshStandardMaterial | undefined;
+export function Cloud({ scale = 1 }: { scale?: number }) {
+  const { scene } = useGLTF(cloudModel.url);
+  const model = useMemo(() => {
+    const material = (cloudMaterial ??= new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      emissive: "#ffffff",
+      emissiveIntensity: 0.5,
+      roughness: 1,
+    }));
+    const copy = normalize(cloneModel(scene), 1);
+    copy.traverse((child) => {
+      if (child instanceof THREE.Mesh) child.material = material;
+    });
+    return copy;
+  }, [scene]);
+  return (
+    <group scale={scale}>
+      <primitive object={model} />
+    </group>
+  );
+}
+/** A floating boulder: flat on top, tapering to a point underneath. Radius about 1. */
+export function makeRockGeometry(seed: number) {
+  const geometry = new THREE.DodecahedronGeometry(1, 1);
+  const p = geometry.getAttribute("position");
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    // Same bump for every copy of a corner, so the faces stay joined.
+    const key = Math.round(v.x * 50) + Math.round(v.y * 50) * 131 + Math.round(v.z * 50) * 1009;
+    v.multiplyScalar(1 + (hash(key + seed * 17) - 0.5) * 0.3);
+    if (v.y > 0.2) v.y = 0.2 + (v.y - 0.2) * 0.12;
+    else {
+      const taper = 1 - Math.min(1, (0.2 - v.y) / 1.3) * 0.72;
+      v.x *= taper;
+      v.z *= taper;
+      v.y = 0.2 + (v.y - 0.2) * 1.25;
+    }
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+/** Speckled grain so stone never reads as flat colour. */
+export function makeGrainTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext("2d");
+  if (c) {
+    c.fillStyle = "#ffffff";
+    c.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 900; i++) {
+      const shade = 205 + Math.floor(hash(i * 3.1) * 45);
+      c.fillStyle = `rgb(${shade},${shade},${shade})`;
+      const size = 1 + hash(i * 7.7) * 3;
+      c.fillRect(hash(i) * 128, hash(i + 0.5) * 128, size, size);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}
+export function makeGlowTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext("2d");
+  if (c) {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.35, "rgba(255,255,255,0.45)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+/** A rounded white label with dark text, for sprites. The font shrinks to fit long words. */
+export function makeLabelTexture(text: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 160;
+  const c = canvas.getContext("2d");
+  if (c) {
+    c.fillStyle = "rgba(255,255,255,0.96)";
+    c.beginPath();
+    c.roundRect(6, 6, 500, 148, 60);
+    c.fill();
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.stroke();
+    let size = 76;
+    do {
+      c.font = `700 ${size}px "Plus Jakarta Sans", "DM Sans", sans-serif`;
+      size -= 4;
+    } while (c.measureText(text).width > 440 && size > 28);
+    c.fillStyle = INK;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(text, 256, 84);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+/** Textures and geometries made in code are not freed by the renderer; free them on unmount. */
+export function useDisposable<T extends { dispose: () => void }>(make: () => T) {
+  const value = useMemo(make, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => value.dispose(), [value]);
+  return value;
+}
+export function SkyLights({ near = 16, far = 46 }: { near?: number; far?: number }) {
+  return (
+    <>
+      <fog attach="fog" args={[SKY.fog, near, far]} />
+      <hemisphereLight args={[SKY.light, SKY.ground, 1.1]} />
+      <directionalLight position={[4, 12, 5]} intensity={1.7} color={SKY.sun} />
+      <Environment>
+        <Lightformer intensity={2} position={[0, 6, 0]} scale={[12, 12, 1]} />
+        <Lightformer
+          intensity={1}
+          color="#9cc8c0"
+          position={[-6, 1, -1]}
+          rotation-y={Math.PI / 2}
+          scale={[20, 2, 1]}
+        />
+      </Environment>
+    </>
+  );
+}
+/** Marks the wrapper once a real frame has drawn, so checks can wait for the scene. */
+export function ReadySignal({ onReady }: { onReady: () => void }) {
+  const sent = useRef(false);
+  useFrame(() => {
+    if (sent.current) return;
+    sent.current = true;
+    onReady();
+  });
+  return null;
+}

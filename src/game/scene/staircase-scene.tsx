@@ -1,0 +1,283 @@
+import { Suspense, useMemo, useRef } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { PATH_STEPS, SPIRAL, STONE_COUNT, stonePosition } from "@/lib/quest-path";
+import { feedback } from "@/lib/feedback";
+import { STONE } from "./palette";
+import {
+  Climber,
+  Cloud,
+  ReadySignal,
+  SkyLights,
+  hash,
+  makeGlowTexture,
+  makeGrainTexture,
+  makeLabelTexture,
+  makeRockGeometry,
+  reducedMotion,
+  useDisposable,
+  type ClipName,
+} from "./shared";
+
+const HOP_TIME = 0.8;
+const HOP_HEIGHT = 0.95;
+const HOP_PAUSE = 0.55;
+const CAMERA = {
+  RADIUS: 9.6,
+  HEIGHT: 2.4,
+  LEAD: 0.08,
+  AIM: 0.82,
+  AIM_UP: 1.7,
+  FOLLOW: 3.2,
+} as const;
+const TOP = 0.45;
+const stones = Array.from({ length: STONE_COUNT }, (_, i) => stonePosition(i));
+const clouds = Array.from({ length: 9 }, (_, i) => ({
+  angle: hash(i + 1) * Math.PI * 2,
+  radius: 10 + hash(i + 20) * 9,
+  y: -2 + hash(i + 40) * (STONE_COUNT * SPIRAL.RISE + 3),
+  scale: 1.2 + hash(i + 60) * 1.8,
+  speed: 0.015 + hash(i + 80) * 0.03,
+}));
+type Props = { position: number; from: number; onArrive: (position: number) => void };
+
+function World({ position, from, onArrive }: Props) {
+  const still = useMemo(reducedMotion, []);
+  const grain = useDisposable(makeGrainTexture);
+  const glow = useDisposable(makeGlowTexture);
+  const rocks = useDisposable(() => {
+    const list = [0, 1, 2].map(makeRockGeometry);
+    return { list, dispose: () => list.forEach((g) => g.dispose()) };
+  });
+  const labels = useDisposable(() => {
+    const list = PATH_STEPS.map((_, i) => makeLabelTexture(String(i + 1)));
+    return { list, dispose: () => list.forEach((t) => t.dispose()) };
+  });
+  const clip = useRef<ClipName>("idle");
+  const figure = useRef<THREE.Group>(null);
+  const stoneRefs = useRef<(THREE.Group | null)[]>([]);
+  const treadRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const cloudRefs = useRef<(THREE.Group | null)[]>([]);
+  const state = useRef({
+    at: Math.min(from, position),
+    t: 0,
+    wait: HOP_PAUSE,
+    hopping: false,
+    look: new THREE.Vector3(),
+    started: false,
+  });
+  const target = useRef(position);
+  target.current = position;
+  const colors = useMemo(
+    () => ({
+      done: new THREE.Color(STONE.done),
+      current: new THREE.Color(STONE.current),
+      tread: new THREE.Color(STONE.tread),
+      locked: new THREE.Color(STONE.locked),
+    }),
+    [],
+  );
+  useFrame(({ camera, clock }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const s = state.current;
+    const time = still ? 0 : clock.elapsedTime;
+    const bob = (i: number) => Math.sin(time * 0.9 + i * 1.7) * 0.07;
+    // 1. Climb
+    if (s.at > target.current || (still && s.at !== target.current)) {
+      s.at = target.current;
+      s.hopping = false;
+      if (still) onArrive(s.at);
+    }
+    if (!s.hopping && s.at < target.current) {
+      s.wait -= dt;
+      if (s.wait <= 0) {
+        s.hopping = true;
+        s.t = 0;
+        clip.current = "jump";
+        feedback("step");
+      }
+    } else if (s.hopping) {
+      s.t += dt / HOP_TIME;
+      if (s.t >= 1) {
+        s.at += 1;
+        s.hopping = false;
+        s.wait = 0.25;
+        clip.current = "idle";
+        feedback("land");
+        if (s.at >= target.current) onArrive(s.at);
+      }
+    }
+    // 2. Stones
+    stoneRefs.current.forEach((group, i) => {
+      const home = stones[i];
+      if (group && home) group.position.y = home.y + bob(i);
+    });
+    treadRefs.current.forEach((material, i) => {
+      if (!material) return;
+      const color =
+        i > PATH_STEPS.length
+          ? colors.locked
+          : i < s.at || (i === s.at && i > 0)
+            ? colors.done
+            : i === s.at + 1
+              ? colors.current
+              : colors.tread;
+      material.color.lerp(color, 1 - Math.exp(-6 * dt));
+      material.emissiveIntensity = i === s.at + 1 ? 0.25 + Math.sin(time * 3) * 0.15 : 0;
+    });
+    // 3. Figure
+    const a = stones[s.at];
+    const b = stones[Math.min(s.at + 1, STONE_COUNT - 1)];
+    if (!a || !b || !figure.current) return;
+    const k = s.hopping ? s.t * s.t * (3 - 2 * s.t) : 0;
+    const fx = a.x + (b.x - a.x) * k;
+    const fz = a.z + (b.z - a.z) * k;
+    const fy =
+      a.y +
+      bob(s.at) +
+      (b.y + bob(s.at + 1) - a.y - bob(s.at)) * k +
+      Math.sin(Math.PI * k) * HOP_HEIGHT;
+    figure.current.position.set(fx, fy + TOP, fz);
+    figure.current.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    // 4. Clouds drift round the stairs at different depths
+    cloudRefs.current.forEach((group, i) => {
+      const c = clouds[i];
+      if (!group || !c) return;
+      const angle = c.angle + time * c.speed;
+      group.position.set(Math.cos(angle) * c.radius, c.y, Math.sin(angle) * c.radius);
+      group.rotation.y = -angle;
+    });
+    // 5. Camera follows from outside the spiral, looking up the stairs
+    const angle = Math.atan2(fz, fx) - CAMERA.LEAD;
+    const want = new THREE.Vector3(
+      Math.cos(angle) * CAMERA.RADIUS,
+      fy + CAMERA.HEIGHT,
+      Math.sin(angle) * CAMERA.RADIUS,
+    );
+    const look = new THREE.Vector3(fx * CAMERA.AIM, fy + CAMERA.AIM_UP, fz * CAMERA.AIM);
+    const ease = s.started ? 1 - Math.exp(-CAMERA.FOLLOW * dt) : 1;
+    s.started = true;
+    camera.position.lerp(want, ease);
+    s.look.lerp(look, ease);
+    camera.lookAt(s.look);
+  });
+  const summit = (STONE_COUNT + 1.5) * SPIRAL.RISE;
+  return (
+    <>
+      <SkyLights />
+      {stones.map((p, i) => (
+        <group
+          key={i}
+          ref={(el) => {
+            stoneRefs.current[i] = el;
+          }}
+          position={[p.x, p.y, p.z]}
+          rotation-y={-p.angle + hash(i) * 0.6}
+        >
+          <mesh geometry={rocks.list[i % 3]!} scale={[1.3, 0.95, 1.3]}>
+            <meshStandardMaterial
+              color={i > PATH_STEPS.length ? STONE.locked : STONE.rock}
+              map={grain}
+              flatShading
+              roughness={0.95}
+              transparent={i > PATH_STEPS.length}
+              opacity={
+                i > PATH_STEPS.length ? Math.max(0.25, 1 - (i - PATH_STEPS.length) * 0.2) : 1
+              }
+            />
+          </mesh>
+          <mesh position-y={0.36}>
+            <cylinderGeometry args={[1.08, 1.2, 0.16, 9]} />
+            <meshStandardMaterial
+              ref={(el) => {
+                treadRefs.current[i] = el;
+              }}
+              color={STONE.tread}
+              emissive={STONE.current}
+              emissiveIntensity={0}
+              map={grain}
+              flatShading
+              roughness={0.8}
+              transparent={i > PATH_STEPS.length}
+              opacity={
+                i > PATH_STEPS.length ? Math.max(0.25, 1 - (i - PATH_STEPS.length) * 0.2) : 1
+              }
+            />
+          </mesh>
+        </group>
+      ))}
+      {PATH_STEPS.map((_, i) => {
+        const p = stonePosition(i + 1);
+        const texture = labels.list[i];
+        return texture ? (
+          <sprite
+            key={i}
+            position={[p.x * 1.42, p.y + 0.2, p.z * 1.42]}
+            scale={[0.5, 0.34, 1]}
+            renderOrder={2}
+          >
+            <spriteMaterial map={texture} depthWrite={false} />
+          </sprite>
+        ) : null;
+      })}
+      {/* The heavens: a soft sun above the last stone and a shaft of light down the middle. */}
+      <sprite position={[0, summit + 1.5, 0]} scale={[13, 13, 1]}>
+        <spriteMaterial
+          map={glow}
+          color="#fff3cf"
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          fog={false}
+        />
+      </sprite>
+      <mesh position={[0, summit / 2, 0]}>
+        <cylinderGeometry args={[1.5, 0.5, summit + 6, 20, 1, true]} />
+        <meshBasicMaterial
+          color="#fff3cf"
+          transparent
+          opacity={0.13}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          fog={false}
+        />
+      </mesh>
+      <Suspense fallback={null}>
+        <group ref={figure}>
+          <Climber clip={clip} height={1.05} />
+          <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
+            <circleGeometry args={[0.42, 20]} />
+            <meshBasicMaterial color="#22403a" transparent opacity={0.22} depthWrite={false} />
+          </mesh>
+        </group>
+      </Suspense>
+      <Suspense fallback={null}>
+        {clouds.map((c, i) => (
+          <group
+            key={i}
+            ref={(el) => {
+              cloudRefs.current[i] = el;
+            }}
+          >
+            <Cloud scale={c.scale} />
+          </group>
+        ))}
+      </Suspense>
+    </>
+  );
+}
+
+export default function StaircaseScene(props: Props & { onReady: () => void }) {
+  const { onReady, ...world } = props;
+  return (
+    <Canvas
+      dpr={[1, 1.5]}
+      camera={{ fov: 42, near: 0.1, far: 80, position: [10, 3, 0] }}
+      gl={{ antialias: true, alpha: true }}
+    >
+      <World {...world} />
+      <ReadySignal onReady={onReady} />
+    </Canvas>
+  );
+}

@@ -42,8 +42,8 @@ export const getAccount = createServerFn({ method: "GET" })
       .single();
     if (error) throw new Error("Your profile could not load.");
     if (!learningEligible(profile))
-      return { profile, stats: null, reviews: [], attempts: [], scores: [] };
-    const [stats, reviews, attempts, scores] = await Promise.all([
+      return { profile, stats: null, reviews: [], attempts: [], scores: [], steps: [] };
+    const [stats, reviews, attempts, scores, steps] = await Promise.all([
       context.supabase.rpc("learning_stats"),
       context.supabase.from("word_reviews").select("*").eq("user_id", context.userId),
       context.supabase
@@ -58,8 +58,9 @@ export const getAccount = createServerFn({ method: "GET" })
         .eq("user_id", context.userId)
         .order("created_at", { ascending: false })
         .limit(20),
+      context.supabase.from("path_progress").select("step_id").eq("user_id", context.userId),
     ]);
-    if (stats.error || reviews.error || attempts.error || scores.error)
+    if (stats.error || reviews.error || attempts.error || scores.error || steps.error)
       throw new Error("Your progress could not load.");
     return {
       profile,
@@ -67,6 +68,7 @@ export const getAccount = createServerFn({ method: "GET" })
       reviews: reviews.data ?? [],
       attempts: attempts.data ?? [],
       scores: scores.data ?? [],
+      steps: (steps.data ?? []).map((s) => s.step_id),
     };
   });
 export const savePreferences = createServerFn({ method: "POST" })
@@ -156,14 +158,22 @@ export const completeQuiz = createServerFn({ method: "POST" })
       const first = results.filter((r) => r.wordId === id);
       const ok = first.every((r) => r.correct);
       const old = reviews?.find((r) => r.word_id === id);
-      const { error } = await db
-        .from("word_reviews")
-        .upsert({
-          user_id: context.userId,
-          word_id: id,
-          ...nextReview(ok, old?.stage ?? 0, old?.last_reviewed ?? null, hkDay()),
-        });
+      const { error } = await db.from("word_reviews").upsert({
+        user_id: context.userId,
+        word_id: id,
+        ...nextReview(ok, old?.stage ?? 0, old?.last_reviewed ?? null, hkDay()),
+      });
       if (error) throw new Error("Review could not save.");
+    }
+    if (!data.review) {
+      // Finishing a full round climbs one stone on the staircase; repeats change nothing.
+      const { error: stepError } = await db
+        .from("path_progress")
+        .upsert(
+          { user_id: context.userId, step_id: `digital-world:${data.mode}` },
+          { onConflict: "user_id,step_id", ignoreDuplicates: true },
+        );
+      if (stepError) throw new Error("Your step could not save.");
     }
     const { data: xp, error } = await db.rpc("award_learning", {
       p_user: context.userId,
@@ -178,7 +188,7 @@ export const saveGame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     z.object({
-      game: z.enum(["memory", "number"]),
+      game: z.enum(["runner", "glide"]),
       score: z.number().int().min(0).max(1000),
       id: z.string().uuid(),
     }),
@@ -324,6 +334,13 @@ export const submitWriting = createServerFn({ method: "POST" })
         kind = "revision";
       }
       if (feedback.refused) return { feedback, xp: 0 };
+      const { error: stepError } = await db
+        .from("path_progress")
+        .upsert(
+          { user_id: context.userId, step_id: `${a.task_id}:${kind}` },
+          { onConflict: "user_id,step_id", ignoreDuplicates: true },
+        );
+      if (stepError) throw new Error("Your step could not save.");
       const { data: xp, error: e } = await db.rpc("award_learning", {
         p_user: context.userId,
         p_kind: kind,

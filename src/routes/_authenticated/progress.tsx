@@ -82,7 +82,11 @@ function Progress() {
                   borderBottom: "1px solid var(--border)",
                 }}
               >
-                <span>{s.game === "memory" ? "Memory Grid" : "Number Span"}</span>
+                <span>
+                  {{ runner: "Word Gem Runner", glide: "Skyward Glide", memory: "Memory Grid" }[
+                    s.game
+                  ] ?? "Number Span"}
+                </span>
                 <b>{s.score} points</b>
               </p>
             ))}

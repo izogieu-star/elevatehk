@@ -9,6 +9,8 @@ import { saveWriting, submitWriting } from "@/lib/quest.functions";
 import { countWords } from "@/lib/quest-rules";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
+import { feedback as play } from "@/lib/feedback";
+import { Celebration } from "@/components/quest/celebrate";
 const feedbackSchema = z.object({
   strength: z.string(),
   improvements: z.array(z.object({ area: z.string(), advice: z.string(), example: z.string() })),
@@ -39,6 +41,7 @@ function Writing() {
     parsed.success ? parsed.data : null,
   );
   const [notice, setNotice] = useState("");
+  const [burst, setBurst] = useState(0);
   const [working, setWorking] = useState(false);
   const [attemptFailed, setAttemptFailed] = useState(false);
   const query = useQueryClient();
@@ -55,6 +58,10 @@ function Writing() {
       if (result.success) setFeedback(result.data);
       setSubmitted(true);
       setNotice(`Feedback saved · +${r.xp} XP`);
+      if (result.success && !result.data.refused) {
+        play("complete");
+        setBurst((b) => b + 1);
+      }
       query.invalidateQueries({ queryKey: ["quest-account"] });
     },
   });
@@ -171,6 +178,7 @@ function Writing() {
           </div>
           {feedback && (
             <div className="feedback-card">
+              <Celebration burst={burst} />
               <h3>{feedback.refused ? "Let’s return to the task." : "Here’s your next step."}</h3>
               <p className="success-notice">
                 <b>A strength to keep</b>

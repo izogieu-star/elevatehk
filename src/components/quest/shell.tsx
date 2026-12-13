@@ -12,8 +12,12 @@ import {
   Flame,
   Sparkles,
   LogOut,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { feedback, primeAudio, setSoundOn, useSoundOn } from "@/lib/feedback";
+import { SkyLayers } from "./sky";
 import { useQuestSession } from "./session";
 import { supabase } from "@/integrations/supabase/client";
 const links = [
@@ -51,6 +55,16 @@ export function Shell({
   signedIn = signedIn || !!session.userId;
   const query = useQueryClient();
   const navigate = useNavigate();
+  const soundOn = useSoundOn();
+  useEffect(() => {
+    // Browsers only allow sound after a tap or key press.
+    window.addEventListener("pointerdown", primeAudio);
+    window.addEventListener("keydown", primeAudio);
+    return () => {
+      window.removeEventListener("pointerdown", primeAudio);
+      window.removeEventListener("keydown", primeAudio);
+    };
+  }, []);
   async function signOut() {
     await query.cancelQueries();
     query.clear();
@@ -59,6 +73,7 @@ export function Shell({
   }
   return (
     <div className="app-shell">
+      <SkyLayers />
       <aside className="sidebar">
         <Brand />
         <div className="workspace-label">YOUR LEARNING SPACE</div>
@@ -106,6 +121,19 @@ export function Shell({
               <span />
               Secondary <ChevronDown size={13} />
             </span>
+            <button
+              className="sound-toggle"
+              aria-pressed={!soundOn}
+              aria-label={soundOn ? "Mute sound and vibration" : "Turn on sound and vibration"}
+              title={soundOn ? "Mute sound and vibration" : "Turn on sound and vibration"}
+              onClick={() => {
+                primeAudio();
+                setSoundOn(!soundOn);
+                if (!soundOn) feedback("tap");
+              }}
+            >
+              {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            </button>
             <span className="top-stat">
               <Flame size={18} />
               {streak}

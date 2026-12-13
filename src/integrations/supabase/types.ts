@@ -128,6 +128,33 @@ export type Database = {
           },
         ]
       }
+      path_progress: {
+        Row: {
+          completed_at: string
+          step_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          step_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          step_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "path_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       personalized_examples: {
         Row: {
           example: string

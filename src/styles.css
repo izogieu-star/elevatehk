@@ -85,6 +85,14 @@
   --gold: oklch(0.91 0.083 85);
   --gold-ink: oklch(0.55 0.11 67);
   --lavender: oklch(0.92 0.023 291);
+  --peach-strong: oklch(0.78 0.11 48);
+  --lavender-strong: oklch(0.7 0.11 291);
+  --sky: oklch(0.93 0.035 215);
+  --sky-deep: oklch(0.87 0.05 225);
+  --dawn: oklch(0.97 0.035 85);
+  --stone: oklch(0.72 0.02 80);
+  --gradient-sky: linear-gradient(180deg, var(--sky-deep) 0%, var(--sky) 45%, var(--dawn) 100%);
+  --shadow-float: 0 18px 40px -22px color-mix(in oklch, var(--primary) 55%, transparent);
   --google-background: oklch(1 0 0);
   --google-foreground: oklch(0.24 0 0);
   --google-border: oklch(0.57 0.005 150);
@@ -2237,4 +2245,601 @@ h4,
 }
 .daily-quest > img {
   mask-image: linear-gradient(to right, transparent 0%, oklch(0 0 0) 24%);
+}
+
+/* ---------- Sky, staircase, celebrations and games ---------- */
+.sky-layers {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sky-layer {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 260vh;
+  will-change: transform;
+}
+.sky-layer.far {
+  transform: translate3d(0, calc(var(--sky-scroll, 0) * -0.06px), 0);
+  opacity: 0.55;
+}
+.sky-layer.mid {
+  transform: translate3d(0, calc(var(--sky-scroll, 0) * -0.16px), 0);
+  opacity: 0.75;
+}
+.sky-layer.near {
+  transform: translate3d(0, calc(var(--sky-scroll, 0) * -0.34px), 0);
+}
+.sky-cloud {
+  position: absolute;
+  aspect-ratio: 3 / 1;
+  border-radius: 999px;
+  background:
+    radial-gradient(60% 90% at 30% 60%, var(--card) 0%, transparent 70%),
+    radial-gradient(50% 100% at 62% 45%, var(--sky) 0%, transparent 72%),
+    radial-gradient(45% 80% at 82% 65%, var(--card) 0%, transparent 70%);
+  filter: blur(6px);
+}
+.sky-stone {
+  position: absolute;
+  aspect-ratio: 1.3 / 1;
+  background: linear-gradient(
+    160deg,
+    var(--stone),
+    color-mix(in oklch, var(--stone) 70%, var(--foreground))
+  );
+  clip-path: polygon(8% 30%, 38% 4%, 78% 10%, 98% 42%, 70% 78%, 46% 100%, 20% 72%);
+  opacity: 0.5;
+}
+.shell-body {
+  position: relative;
+  z-index: 1;
+}
+.sound-toggle {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--primary);
+  transition: transform 0.15s ease;
+}
+.sound-toggle[aria-pressed="true"] {
+  color: var(--muted-foreground);
+  background: var(--muted);
+}
+.sound-toggle:active {
+  transform: scale(0.9);
+}
+.climb-panel {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--primary) 12%, transparent);
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+}
+.climb-stage {
+  position: relative;
+  height: 470px;
+  background: var(--gradient-sky);
+  overflow: hidden;
+  isolation: isolate;
+}
+.climb-stage.compact {
+  height: 280px;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+.climb-stage canvas {
+  position: relative;
+  z-index: 1;
+}
+.climb-sky {
+  position: absolute;
+  inset: -40px 0;
+  transform: translate3d(0, calc(var(--sky-scroll, 0) * 0.12px), 0);
+}
+.climb-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--primary);
+}
+.climb-view {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+.climb-copy {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 30px 26px;
+  background: linear-gradient(165deg, var(--dawn), var(--card) 70%);
+  animation: rise-in 0.5s ease both;
+}
+.climb-copy h2 {
+  font-family: var(--font-display);
+  font-size: 25px;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+  font-weight: 700;
+  margin-top: 13px;
+}
+.climb-copy p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin: 9px 0 16px;
+  line-height: 1.6;
+}
+.climb-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+}
+.climb-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  height: 100%;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+a.climb-step:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+.climb-step b {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.climb-step small {
+  font-size: 9px;
+  color: var(--muted-foreground);
+}
+.climb-dot {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.climb-steps .done .climb-dot {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+.climb-steps .current .climb-step {
+  border-color: var(--primary);
+  background: var(--sage);
+}
+.climb-steps .current .climb-dot {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+.climb-steps .locked {
+  opacity: 0.6;
+}
+.confetti {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  z-index: 5;
+  pointer-events: none;
+}
+.confetti span {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti-fly 1.4s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+@keyframes confetti-fly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 260px)) rotate(var(--spin));
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes pop-in {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+.word-card,
+.round-done,
+.feedback-card {
+  position: relative;
+}
+.word-card {
+  animation: rise-in 0.35s ease both;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.word-card.is-right {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-float);
+  animation: pop-in 0.4s ease;
+}
+.word-card.is-wrong {
+  animation: shake 0.4s ease;
+}
+.quiz-options button {
+  transition:
+    transform 0.12s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+.quiz-options button:active {
+  transform: scale(0.98);
+}
+.quiz-options button.right {
+  background: var(--sage);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.quiz-options button.wrong {
+  background: var(--peach);
+  border-color: var(--peach-strong);
+}
+.answer-feedback,
+.success-notice {
+  animation: pop-in 0.35s ease;
+}
+.primary-button,
+.secondary-button,
+.tab-button {
+  transition:
+    transform 0.12s ease,
+    background 0.2s ease;
+}
+.primary-button:active,
+.secondary-button:active,
+.tab-button:active {
+  transform: scale(0.97);
+}
+.game-art {
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: var(--primary);
+  background: var(--gradient-sky);
+  box-shadow: var(--shadow-float);
+}
+.game-art.glide {
+  color: var(--gold-ink);
+}
+.mini-game .game-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.game-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(170deg, var(--sky) 0%, var(--card) 62%);
+  transition: transform 0.25s ease;
+}
+.game-card.glide {
+  background: linear-gradient(170deg, var(--dawn) 0%, var(--card) 62%);
+}
+.game-card:hover {
+  transform: translateY(-4px);
+}
+.game-board {
+  max-width: 760px;
+  text-align: left;
+}
+.game-back {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.game-intro {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(180deg, var(--sky) 0%, var(--card) 55%);
+}
+.game-intro h2 {
+  margin-top: 18px;
+}
+.game-small {
+  font-size: 12px !important;
+  margin: 4px 0 !important;
+}
+.game-prompt {
+  text-align: center;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+  min-height: 86px;
+}
+.game-prompt p {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+.game-prompt small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--gold-ink);
+}
+.lane-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.lane-words span {
+  padding: 7px 6px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.lane-words span:nth-child(2) {
+  background: var(--peach-strong);
+  color: var(--foreground);
+}
+.lane-words span:nth-child(3) {
+  background: var(--lavender-strong);
+  color: var(--foreground);
+}
+.game-stage {
+  position: relative;
+  height: min(58vh, 460px);
+  min-height: 300px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--gradient-sky);
+  border: 1px solid color-mix(in oklch, var(--primary) 12%, transparent);
+  touch-action: none;
+  user-select: none;
+  isolation: isolate;
+}
+.game-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  background: color-mix(in oklch, var(--card) 80%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--primary);
+  font-weight: 600;
+  overflow: auto;
+}
+.game-ending {
+  animation: rise-in 0.4s ease both;
+  font-weight: 400;
+  color: var(--foreground);
+}
+.game-ending h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+}
+.game-ending p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-top: 6px;
+}
+.game-ending .stat-big {
+  margin: 8px 0 0;
+}
+.game-ending .primary-button,
+.game-ending .secondary-button {
+  margin: 12px 4px 0;
+}
+.game-pad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.game-pad button {
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--primary);
+  transition: transform 0.1s ease;
+}
+.game-pad button:active {
+  transform: scale(0.96);
+  background: var(--sage);
+}
+.game-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.game-meters label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.game-meter {
+  display: block;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 99px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.game-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gold-ink);
+  transition: width 0.3s ease;
+}
+.game-meter.lift > span {
+  background: var(--primary);
+}
+.game-answer {
+  margin-top: 12px;
+}
+.game-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  animation: rise-in 0.25s ease both;
+}
+.game-options button {
+  min-height: 64px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  transition:
+    transform 0.1s ease,
+    border-color 0.2s ease;
+}
+.game-options button span {
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.game-options button:hover {
+  border-color: var(--primary);
+}
+.game-options button:active {
+  transform: scale(0.96);
+  background: var(--sage);
+}
+@media (max-width: 900px) {
+  .climb-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+  .climb-stage {
+    height: 430px;
+  }
+}
+@media (max-width: 700px) {
+  .climb-stage {
+    height: 400px;
+  }
+  .climb-stage.compact {
+    height: 230px;
+  }
+  .climb-view {
+    grid-template-columns: 1fr;
+  }
+  .climb-copy {
+    order: 1;
+    padding: 20px 18px;
+  }
+  .climb-copy h2 {
+    font-size: 20px;
+  }
+  .climb-steps {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  .game-stage {
+    height: 46vh;
+  }
+  .game-prompt p {
+    font-size: 15px;
+  }
+  .game-options button {
+    font-size: 13px;
+  }
+  .sky-cloud {
+    scale: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+  .sky-layer,
+  .climb-sky {
+    transform: none;
+  }
 }

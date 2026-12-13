@@ -37,3 +37,9 @@ use the editor.
 - Keep AI calls in `quest-ai.server.ts` using the typed Lovable Gateway SDK; the interface calls protected actions and never provides arbitrary prompts or models.
 - Keep parent approval tokens hashed and confirmation atomic; delivery must use managed app email only after sender-domain verification.
 - Keep design colors in semantic tokens in `src/styles.css`; shared learning presentation lives in `src/components/quest`.
+- Keep game and staircase rules in plain TypeScript under `src/game/sim` and `src/lib/quest-path.ts` (no React or three.js) with tests in `src/test`; scenes in `src/game/scene` only draw that state, so rules stay testable without a GPU.
+- Load every 3D scene with `React.lazy` from a client-only screen and give its wrapper `data-scene-ready`; scenes read per-frame state from refs and advance through one `step(dt)` callback.
+- Mirror 3D colors in `src/game/scene/palette.ts`, since three.js materials cannot read the CSS tokens.
+- Route all sound and vibration through `src/lib/feedback.ts` so the single mute switch silences both.
+- Record staircase steps in `path_progress` from the server function that completes the activity, never from the browser, so steps cannot be claimed without finishing.
+- Development-only check hooks: `?climb=N` on a staircase screen previews N finished steps, and `window.__wq.sim(seconds)` / `window.__wq.state` fast-forward and read the running game.

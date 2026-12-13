@@ -8,6 +8,7 @@ import { INTERESTS } from "@/lib/quest-rules";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
+import { feedback, primeAudio, setSoundOn, useSoundOn } from "@/lib/feedback";
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => pageHead("Your preferences"),
   component: Settings,
@@ -26,6 +27,7 @@ function Settings() {
   const query = useQueryClient();
   const navigate = useNavigate();
   const stats = statsOf(account);
+  const soundOn = useSoundOn();
   const mutation = useMutation({
     mutationFn: save,
     onSuccess: () => {
@@ -104,6 +106,33 @@ function Settings() {
         >
           {mutation.isPending ? "Saving…" : "Save preferences"}
         </button>
+      </div>
+      <div className="panel settings-panel" style={{ marginTop: 25 }}>
+        <h2>Sound and vibration</h2>
+        <p style={{ marginTop: 13 }}>
+          Chimes and a short buzz for right answers, climbed steps and games. Turn them off for
+          class, the library or the MTR. The speaker button at the top of every page does the same.
+        </p>
+        <div className="choice-row">
+          <button
+            className={`choice ${soundOn ? "active" : ""}`}
+            aria-pressed={soundOn}
+            onClick={() => {
+              primeAudio();
+              setSoundOn(true);
+              feedback("correct");
+            }}
+          >
+            On
+          </button>
+          <button
+            className={`choice ${soundOn ? "" : "active"}`}
+            aria-pressed={!soundOn}
+            onClick={() => setSoundOn(false)}
+          >
+            Off
+          </button>
+        </div>
       </div>
       <div className="panel settings-panel" style={{ marginTop: 25 }}>
         <h2>Your data belongs to you.</h2>
