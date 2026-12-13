@@ -84,16 +84,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "WordQuest HK" },
-      { name: "description", content: "A little English practice. A world of possibility. Vocabulary, writing and playful challenges for Hong Kong learners." },
+      {
+        name: "description",
+        content:
+          "A little English practice. A world of possibility. Vocabulary, writing and playful challenges for Hong Kong learners.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "WordQuest HK" },
-      { property: "og:description", content: "A little English practice. A world of possibility. Vocabulary, writing and playful challenges for Hong Kong learners." },
+      {
+        property: "og:description",
+        content:
+          "A little English practice. A world of possibility. Vocabulary, writing and playful challenges for Hong Kong learners.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -124,15 +135,29 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  const [session, setSession] = useState<{userId:string|null;ready:boolean}>({userId:null,ready:false});
-  useEffect(() => { supabase.auth.getSession().then(({data}) => setSession({userId:data.session?.user.id??null,ready:true})); const { data } = supabase.auth.onAuthStateChange((event, current) => { if (!["SIGNED_IN","SIGNED_OUT","USER_UPDATED"].includes(event)) return; setSession({userId:current?.user.id??null,ready:true}); router.invalidate(); if (event !== "SIGNED_OUT") queryClient.invalidateQueries(); }); return () => data.subscription.unsubscribe(); }, [router, queryClient]);
+  const [session, setSession] = useState<{ userId: string | null; ready: boolean }>({
+    userId: null,
+    ready: false,
+  });
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setSession({ userId: data.session?.user.id ?? null, ready: true }));
+    const { data } = supabase.auth.onAuthStateChange((event, current) => {
+      if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
+      setSession({ userId: current?.user.id ?? null, ready: true });
+      router.invalidate();
+      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <SessionContext.Provider value={session}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-    </SessionContext.Provider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </SessionContext.Provider>
     </QueryClientProvider>
   );
 }

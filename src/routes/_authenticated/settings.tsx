@@ -1,12 +1,134 @@
-import { createFileRoute,useNavigate } from '@tanstack/react-router';
-import { useSuspenseQuery,useMutation,useQueryClient } from '@tanstack/react-query';
-import { useServerFn } from '@tanstack/react-start';
-import { useState } from 'react';
-import { accountOptions,statsOf } from '@/lib/quest-queries';
-import { savePreferences,deleteAccount } from '@/lib/quest.functions';
-import { INTERESTS } from '@/lib/quest-rules';
-import { supabase } from '@/integrations/supabase/client';
-import { Shell,SectionTitle,ErrorNotice } from '@/components/quest/shell';
-import { pageHead } from '@/lib/head';
-export const Route=createFileRoute('/_authenticated/settings')({head:()=>pageHead('Your preferences'),component:Settings});
-function Settings(){const {data:account}=useSuspenseQuery(accountOptions());const p=account.profile;const [interests,setInterests]=useState<string[]>(p.interests);const [goal,setGoal]=useState<10|15|20>(p.daily_goal===10?10:p.daily_goal===20?20:15);const [confirmation,setConfirmation]=useState('');const [notice,setNotice]=useState('');const save=useServerFn(savePreferences);const remove=useServerFn(deleteAccount);const query=useQueryClient();const navigate=useNavigate();const stats=statsOf(account);const mutation=useMutation({mutationFn:save,onSuccess:()=>{query.invalidateQueries({queryKey:['quest-account']});setNotice('Your preferences are saved.');}});const deletion=useMutation({mutationFn:remove,onSuccess:async()=>{await query.cancelQueries();query.clear();await supabase.auth.signOut();await navigate({to:'/',replace:true});}});return <Shell active="Settings" signedIn xp={stats.xp} streak={stats.streak}><SectionTitle eyebrow="YOUR JOURNEY. YOUR PACE." title="Make it feel like you."/><div className="panel settings-panel"><h2>Learning preferences</h2><p style={{marginTop:12}}>Secondary learning · Age band: {p.age_band?.replace('-','–')}</p><h3 style={{marginTop:26,fontWeight:700}}>Your interests <small className="text-muted-foreground">· up to 6</small></h3><div className="choice-row">{INTERESTS.map(i=><button key={i} className={`choice ${interests.includes(i)?'active':''}`} aria-pressed={interests.includes(i)} disabled={!interests.includes(i)&&interests.length>=6} onClick={()=>setInterests(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])}>{i}</button>)}</div><h3 style={{marginTop:25,fontWeight:700}}>Your daily goal</h3><div className="choice-row">{([10,15,20] as const).map(g=><button key={g} aria-pressed={goal===g} className={`choice ${goal===g?'active':''}`} onClick={()=>setGoal(g)}>{g} minutes</button>)}</div><ErrorNotice error={mutation.error}/>{notice&&<p className="success-notice" role="status">{notice}</p>}<button className="primary-button" disabled={mutation.isPending} onClick={()=>mutation.mutate({data:{age:p.age_band==='12'?'12':p.age_band==='16-18'?'16-18':'13-15',interests:interests.filter((i):i is typeof INTERESTS[number]=>INTERESTS.some(x=>x===i)),goal}})}>{mutation.isPending?'Saving…':'Save preferences'}</button></div><div className="panel settings-panel" style={{marginTop:25}}><h2>Your data belongs to you.</h2><p style={{marginTop:13}}>Delete your account and its saved preferences, writing, reviews, scores and progress. This cannot be undone.</p><div className="field"><label htmlFor="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" value={confirmation} onChange={e=>setConfirmation(e.target.value)} autoComplete="off"/></div><ErrorNotice error={deletion.error}/><button className="secondary-button text-destructive" disabled={confirmation!=='DELETE'||deletion.isPending} onClick={()=>deletion.mutate({data:{confirmation:'DELETE'}})}>{deletion.isPending?'Deleting…':'Delete my account'}</button></div></Shell>;}
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { accountOptions, statsOf } from "@/lib/quest-queries";
+import { savePreferences, deleteAccount } from "@/lib/quest.functions";
+import { INTERESTS } from "@/lib/quest-rules";
+import { supabase } from "@/integrations/supabase/client";
+import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
+import { pageHead } from "@/lib/head";
+export const Route = createFileRoute("/_authenticated/settings")({
+  head: () => pageHead("Your preferences"),
+  component: Settings,
+});
+function Settings() {
+  const { data: account } = useSuspenseQuery(accountOptions());
+  const p = account.profile;
+  const [interests, setInterests] = useState<string[]>(p.interests);
+  const [goal, setGoal] = useState<10 | 15 | 20>(
+    p.daily_goal === 10 ? 10 : p.daily_goal === 20 ? 20 : 15,
+  );
+  const [confirmation, setConfirmation] = useState("");
+  const [notice, setNotice] = useState("");
+  const save = useServerFn(savePreferences);
+  const remove = useServerFn(deleteAccount);
+  const query = useQueryClient();
+  const navigate = useNavigate();
+  const stats = statsOf(account);
+  const mutation = useMutation({
+    mutationFn: save,
+    onSuccess: () => {
+      query.invalidateQueries({ queryKey: ["quest-account"] });
+      setNotice("Your preferences are saved.");
+    },
+  });
+  const deletion = useMutation({
+    mutationFn: remove,
+    onSuccess: async () => {
+      await query.cancelQueries();
+      query.clear();
+      await supabase.auth.signOut();
+      await navigate({ to: "/", replace: true });
+    },
+  });
+  return (
+    <Shell active="Settings" signedIn xp={stats.xp} streak={stats.streak}>
+      <SectionTitle eyebrow="YOUR JOURNEY. YOUR PACE." title="Make it feel like you." />
+      <div className="panel settings-panel">
+        <h2>Learning preferences</h2>
+        <p style={{ marginTop: 12 }}>
+          Secondary learning · Age band: {p.age_band?.replace("-", "–")}
+        </p>
+        <h3 style={{ marginTop: 26, fontWeight: 700 }}>
+          Your interests <small className="text-muted-foreground">· up to 6</small>
+        </h3>
+        <div className="choice-row">
+          {INTERESTS.map((i) => (
+            <button
+              key={i}
+              className={`choice ${interests.includes(i) ? "active" : ""}`}
+              aria-pressed={interests.includes(i)}
+              disabled={!interests.includes(i) && interests.length >= 6}
+              onClick={() =>
+                setInterests((old) => (old.includes(i) ? old.filter((x) => x !== i) : [...old, i]))
+              }
+            >
+              {i}
+            </button>
+          ))}
+        </div>
+        <h3 style={{ marginTop: 25, fontWeight: 700 }}>Your daily goal</h3>
+        <div className="choice-row">
+          {([10, 15, 20] as const).map((g) => (
+            <button
+              key={g}
+              aria-pressed={goal === g}
+              className={`choice ${goal === g ? "active" : ""}`}
+              onClick={() => setGoal(g)}
+            >
+              {g} minutes
+            </button>
+          ))}
+        </div>
+        <ErrorNotice error={mutation.error} />
+        {notice && (
+          <p className="success-notice" role="status">
+            {notice}
+          </p>
+        )}
+        <button
+          className="primary-button"
+          disabled={mutation.isPending}
+          onClick={() =>
+            mutation.mutate({
+              data: {
+                age: p.age_band === "12" ? "12" : p.age_band === "16-18" ? "16-18" : "13-15",
+                interests: interests.filter((i): i is (typeof INTERESTS)[number] =>
+                  INTERESTS.some((x) => x === i),
+                ),
+                goal,
+              },
+            })
+          }
+        >
+          {mutation.isPending ? "Saving…" : "Save preferences"}
+        </button>
+      </div>
+      <div className="panel settings-panel" style={{ marginTop: 25 }}>
+        <h2>Your data belongs to you.</h2>
+        <p style={{ marginTop: 13 }}>
+          Delete your account and its saved preferences, writing, reviews, scores and progress. This
+          cannot be undone.
+        </p>
+        <div className="field">
+          <label htmlFor="delete-confirm">Type DELETE to confirm</label>
+          <input
+            id="delete-confirm"
+            value={confirmation}
+            onChange={(e) => setConfirmation(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
+        <ErrorNotice error={deletion.error} />
+        <button
+          className="secondary-button text-destructive"
+          disabled={confirmation !== "DELETE" || deletion.isPending}
+          onClick={() => deletion.mutate({ data: { confirmation: "DELETE" } })}
+        >
+          {deletion.isPending ? "Deleting…" : "Delete my account"}
+        </button>
+      </div>
+    </Shell>
+  );
+}

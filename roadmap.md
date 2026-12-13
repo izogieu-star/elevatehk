@@ -1,10 +1,11 @@
 # WordQuest HK MVP
-- [ ] Learning home, navigation and teen-friendly visual system.
-- [ ] Accounts, saved onboarding and under-13 parent-approval gate.
-- [ ] Vocabulary learn, three quizzes and scheduled review.
-- [ ] Writing drafts, AI coaching and revision comparison.
-- [ ] Memory Grid and Number Span.
-- [ ] Saved XP, streaks, badges, challenge and progress.
-- [ ] Focused rule tests and browser checks.
-- [ ] Parent email delivery — requires an owned verified sender domain.
+- [x] Learning home, navigation and teen-friendly visual system.
+- [x] Accounts, saved onboarding and under-13 eligibility gate.
+- [x] Vocabulary learn, three quizzes and scheduled review.
+- [x] Writing drafts, AI coaching and revision comparison.
+- [x] Memory Grid and Number Span.
+- [x] Saved XP, streaks, badges, challenge and progress.
+- [x] Rule tests, public/mobile browser checks and temporary-learner quiz, drafts, AI/revision, game interaction and settings checks.
+- [ ] Additional account, under-13 and full game-score-save checks — need permitted signed-in test access; second test-account request declined.
+- [ ] Parent email delivery — owner has no domain yet; requires obtaining and verifying one.
 - [ ] Public-launch educational/privacy review — requires owner review.

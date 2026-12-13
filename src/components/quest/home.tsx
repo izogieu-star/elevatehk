@@ -1,20 +1,337 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowRight, ArrowUpRight, BookOpen, Check, Clock3, Flame, Lightbulb, PencilLine, Sparkles, Target, Trophy, Grid2X2, Hash, ChevronRight, ShieldCheck } from 'lucide-react';
-import questImage from '@/assets/quest.png.asset.json';
-import { useQuestSession } from './session';
-import { Shell } from './shell';
-import type { Account } from '@/lib/quest-queries';
-import { statsOf } from '@/lib/quest-queries';
-import { hkDay } from '@/lib/quest-rules';
-export function Home({account}:{account?:Account}){
- const session=useQuestSession();
- const stats=statsOf(account);const goal=account?.profile.daily_goal??15;const days=['M','T','W','T','F','S','S'];const signed=!!account;const due=account?.reviews.filter(r=>r.due_date<=hkDay()).length??0;
- if(!account&&session.userId)return <Shell signedIn><div className="section-heading"><p className="eyebrow">YOUR NEXT CHAPTER</p><h1>Good to have you back.</h1><p>Your learning space is ready when you are.</p></div><Link to="/dashboard" className="primary-button">Open my learning space <ArrowRight size={17}/></Link></Shell>;
- return <Shell signedIn={signed} xp={stats.xp} streak={stats.streak}><div className="home-heading"><div><div className="eyebrow">YOUR NEXT CHAPTER</div><h1>Small steps. <span>Big possibilities.</span></h1><p>A fresh day to find your words. Let’s make it a good one.</p></div><span className="greeting-star">✧</span></div>{!signed&&<div className="preview-notice"><span><span className="preview-dot"/> Your learning journey starts here. Create an account to make it yours.</span><Link to="/auth">Let’s get started <ArrowUpRight size={15}/></Link></div>}
- <div className="home-columns"><div className="home-left"><section className="daily-quest"><img src={questImage.url} alt="An open book and a golden path on a green paper landscape" width={1536} height={1024} fetchPriority="high"/><div className="quest-copy"><span className="quest-label"><Sparkles size={14}/> TODAY’S QUEST</span><h2>Your words.<br/>Your world.</h2><p>Discover new vocabulary.<br/>Put your ideas into words.</p><div className="quest-meta"><span><Clock3 size={14}/> About {goal} min</span><span><Sparkles size={14}/> Up to 60 XP</span></div><Link to="/learn" className="primary-button">Start my quest <ArrowRight size={17}/></Link></div><span className="quest-number">01 <span>/ THE DIGITAL WORLD</span></span></section>
- <section className="learning-section"><div className="section-row"><h2>Made for your next step</h2><Link to="/learn">Explore learning <ArrowRight size={14}/></Link></div><div className="lesson-grid"><Link to="/learn" className="lesson-card"><div className="card-top"><span className="activity-icon teal"><BookOpen size={23}/></span><span className="tiny-tag">VOCABULARY</span><ArrowUpRight size={17}/></div><h3>Our digital world</h3><p>Big ideas start with the right words.</p><div className="lesson-bottom"><span>12 words <span>·</span> 5 min</span><span className="reward">+20 XP</span></div><div className="card-progress"><span style={{width:`${stats.learnedWords/12*100}%`}}/></div></Link><Link to="/writing" className="lesson-card"><div className="card-top"><span className="activity-icon peach"><PencilLine size={23}/></span><span className="tiny-tag">WRITING STUDIO</span><ArrowUpRight size={17}/></div><h3>A little less screen time</h3><p>An email. Your ideas. A clearer voice.</p><div className="lesson-bottom"><span>HKDSE-style <span>·</span> 7 min</span><span className="reward">+30 XP</span></div><div className="writing-card-note"><Sparkles size={12}/> Encouraging feedback, powered by AI</div></Link></div></section>
- <Link to="/learn" search={{review:true}} className="review-strip"><span className="review-icon"><Lightbulb size={23}/></span><div><h3>A little review goes a long way</h3><p>{due?`${due} words are ready for another look.`:'Your review words will appear here as you learn.'}</p></div><span className="review-count">{due} words</span><ChevronRight size={18}/></Link>
- <section className="games-section"><div className="section-row"><div><h2>A fresh little challenge</h2><p>Take a breather. Try something different.</p></div><Link to="/games">All games <ArrowRight size={14}/></Link></div><div className="game-grid"><Link to="/games" search={{game:'memory'}} className="mini-game"><div className="mini-grid-art" aria-hidden="true">{Array.from({length:9},(_,i)=><span key={i} className={[0,4,6].includes(i)?'filled':''}/>)}</div><div><span className="tiny-tag">SPOT. REMEMBER. REPEAT.</span><h3>Memory Grid</h3><p>60 seconds <span>·</span> +5 XP</p></div><span className="game-arrow"><ArrowUpRight size={18}/></span></Link><Link to="/games" search={{game:'number'}} className="mini-game number"><div className="number-art" aria-hidden="true"><span>3</span><span>7</span><span>2</span></div><div><span className="tiny-tag">ONE MORE NUMBER.</span><h3>Number Span</h3><p>60 seconds <span>·</span> +5 XP</p></div><span className="game-arrow"><ArrowUpRight size={18}/></span></Link></div><p className="game-disclaimer">Just for fun. A playful pause between lessons.</p></section>
- <div className="daily-note"><span className="note-icon">✦</span><p>“You don’t have to be perfect to make progress.”</p><span>YOUR DAILY REMINDER</span></div></div>
- <aside className="home-right"><section className="progress-card"><div className="section-row"><h3>Your daily rhythm</h3><Target size={19}/></div><div className="goal-ring" style={{'--goal-progress':`${Math.min(100,stats.minutes/goal*100)}%`} as React.CSSProperties}><div><b>{stats.minutes}<span> / {goal}</span></b><span>minutes today</span></div></div><p>{stats.minutes>=goal?'You reached your goal. Nicely done!':'A few minutes today. A little more confidence tomorrow.'}</p><div className="goal-detail"><span>Daily goal</span><Link to="/settings">{goal} minutes <PencilLine size={12}/></Link></div></section><section className="streak-card"><div className="streak-top"><span className="flame-icon"><Flame size={24}/></span><div><b>{stats.streak} day{stats.streak!==1?'s':''}</b><span>Your learning streak</span></div><span className="streak-spark">✦</span></div><div className="week-row">{days.map((d,i)=><div key={i}><span>{d}</span><span className={`day-circle ${stats.weekDays.some(date=>(new Date(`${date}T12:00:00+08:00`).getDay()+6)%7===i)?'done':''}`}>{stats.weekDays.some(date=>(new Date(`${date}T12:00:00+08:00`).getDay()+6)%7===i)?<Check size={12}/>:<span/>}</span></div>)}</div><div className="streak-saver"><ShieldCheck size={14}/>{stats.protectedDay?'Streak-saver used this week':'1 streak-saver each week'}<span>ⓘ</span></div></section><section className="challenge-card"><div className="challenge-top"><span className="activity-icon yellow"><Trophy size={22}/></span><span className="tiny-tag">THIS WEEK’S CHALLENGE</span></div><h3>Show up for yourself.</h3><p>Complete 3 learning activities.<br/>Little wins add up.</p><div className="challenge-progress"><span style={{width:`${Math.min(100,stats.weeklyActivities/3*100)}%`}}/></div><div className="challenge-bottom"><span>{Math.min(3,stats.weeklyActivities)} / 3 complete</span><span><Trophy size={13}/> Consistency badge</span></div></section><div className="coach-note"><span><Sparkles size={18}/></span><div><h4>A coach, not a shortcut.</h4><p>AI helps you find a clearer voice. The ideas—and the words—stay yours.</p><Link to="/privacy">How we keep learning safe <ArrowRight size={12}/></Link></div></div></aside></div></Shell>;
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  Clock3,
+  Flame,
+  Lightbulb,
+  PencilLine,
+  Sparkles,
+  Target,
+  Trophy,
+  Grid2X2,
+  Hash,
+  ChevronRight,
+  ShieldCheck,
+} from "lucide-react";
+import questImage from "@/assets/quest.png.asset.json";
+import { useQuestSession } from "./session";
+import { Shell } from "./shell";
+import type { Account } from "@/lib/quest-queries";
+import { statsOf } from "@/lib/quest-queries";
+import { hkDay } from "@/lib/quest-rules";
+export function Home({ account }: { account?: Account }) {
+  const session = useQuestSession();
+  const stats = statsOf(account);
+  const goal = account?.profile.daily_goal ?? 15;
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  const signed = !!account;
+  const due = account?.reviews.filter((r) => r.due_date <= hkDay()).length ?? 0;
+  if (!account && session.userId)
+    return (
+      <Shell signedIn>
+        <div className="section-heading">
+          <p className="eyebrow">YOUR NEXT CHAPTER</p>
+          <h1>Good to have you back.</h1>
+          <p>Your learning space is ready when you are.</p>
+        </div>
+        <Link to="/dashboard" className="primary-button">
+          Open my learning space <ArrowRight size={17} />
+        </Link>
+      </Shell>
+    );
+  return (
+    <Shell signedIn={signed} xp={stats.xp} streak={stats.streak}>
+      <div className="home-heading">
+        <div>
+          <div className="eyebrow">YOUR NEXT CHAPTER</div>
+          <h1>
+            Small steps. <span>Big possibilities.</span>
+          </h1>
+          <p>A fresh day to find your words. Let’s make it a good one.</p>
+        </div>
+        <span className="greeting-star">✧</span>
+      </div>
+      {!signed && (
+        <div className="preview-notice">
+          <span>
+            <span className="preview-dot" /> Your learning journey starts here. Create an account to
+            make it yours.
+          </span>
+          <Link to="/auth">
+            Let’s get started <ArrowUpRight size={15} />
+          </Link>
+        </div>
+      )}
+      <div className="home-columns">
+        <div className="home-left">
+          <section className="daily-quest">
+            <img
+              src={questImage.url}
+              alt="An open book and a golden path on a green paper landscape"
+              width={1536}
+              height={1024}
+              fetchPriority="high"
+            />
+            <div className="quest-copy">
+              <span className="quest-label">
+                <Sparkles size={14} /> TODAY’S QUEST
+              </span>
+              <h2>
+                Your words.
+                <br />
+                Your world.
+              </h2>
+              <p>
+                Discover new vocabulary.
+                <br />
+                Put your ideas into words.
+              </p>
+              <div className="quest-meta">
+                <span>
+                  <Clock3 size={14} /> About {goal} min
+                </span>
+                <span>
+                  <Sparkles size={14} /> Up to 60 XP
+                </span>
+              </div>
+              <Link to="/learn" className="primary-button">
+                Start my quest <ArrowRight size={17} />
+              </Link>
+            </div>
+            <span className="quest-number">
+              01 <span>/ THE DIGITAL WORLD</span>
+            </span>
+          </section>
+          <section className="learning-section">
+            <div className="section-row">
+              <h2>Made for your next step</h2>
+              <Link to="/learn">
+                Explore learning <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="lesson-grid">
+              <Link to="/learn" className="lesson-card">
+                <div className="card-top">
+                  <span className="activity-icon teal">
+                    <BookOpen size={23} />
+                  </span>
+                  <span className="tiny-tag">VOCABULARY</span>
+                  <ArrowUpRight size={17} />
+                </div>
+                <h3>Our digital world</h3>
+                <p>Big ideas start with the right words.</p>
+                <div className="lesson-bottom">
+                  <span>
+                    12 words <span>·</span> 5 min
+                  </span>
+                  <span className="reward">+20 XP</span>
+                </div>
+                <div className="card-progress">
+                  <span style={{ width: `${(stats.learnedWords / 12) * 100}%` }} />
+                </div>
+              </Link>
+              <Link to="/writing" className="lesson-card">
+                <div className="card-top">
+                  <span className="activity-icon peach">
+                    <PencilLine size={23} />
+                  </span>
+                  <span className="tiny-tag">WRITING STUDIO</span>
+                  <ArrowUpRight size={17} />
+                </div>
+                <h3>A little less screen time</h3>
+                <p>An email. Your ideas. A clearer voice.</p>
+                <div className="lesson-bottom">
+                  <span>
+                    HKDSE-style <span>·</span> 7 min
+                  </span>
+                  <span className="reward">+30 XP</span>
+                </div>
+                <div className="writing-card-note">
+                  <Sparkles size={12} /> Encouraging feedback, powered by AI
+                </div>
+              </Link>
+            </div>
+          </section>
+          <Link to="/learn" search={{ review: true }} className="review-strip">
+            <span className="review-icon">
+              <Lightbulb size={23} />
+            </span>
+            <div>
+              <h3>A little review goes a long way</h3>
+              <p>
+                {due
+                  ? `${due} words are ready for another look.`
+                  : "Your review words will appear here as you learn."}
+              </p>
+            </div>
+            <span className="review-count">{due} words</span>
+            <ChevronRight size={18} />
+          </Link>
+          <section className="games-section">
+            <div className="section-row">
+              <div>
+                <h2>A fresh little challenge</h2>
+                <p>Take a breather. Try something different.</p>
+              </div>
+              <Link to="/games">
+                All games <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="game-grid">
+              <Link to="/games" search={{ game: "memory" }} className="mini-game">
+                <div className="mini-grid-art" aria-hidden="true">
+                  {Array.from({ length: 9 }, (_, i) => (
+                    <span key={i} className={[0, 4, 6].includes(i) ? "filled" : ""} />
+                  ))}
+                </div>
+                <div>
+                  <span className="tiny-tag">SPOT. REMEMBER. REPEAT.</span>
+                  <h3>Memory Grid</h3>
+                  <p>
+                    60 seconds <span>·</span> +5 XP
+                  </p>
+                </div>
+                <span className="game-arrow">
+                  <ArrowUpRight size={18} />
+                </span>
+              </Link>
+              <Link to="/games" search={{ game: "number" }} className="mini-game number">
+                <div className="number-art" aria-hidden="true">
+                  <span>3</span>
+                  <span>7</span>
+                  <span>2</span>
+                </div>
+                <div>
+                  <span className="tiny-tag">ONE MORE NUMBER.</span>
+                  <h3>Number Span</h3>
+                  <p>
+                    60 seconds <span>·</span> +5 XP
+                  </p>
+                </div>
+                <span className="game-arrow">
+                  <ArrowUpRight size={18} />
+                </span>
+              </Link>
+            </div>
+            <p className="game-disclaimer">Just for fun. A playful pause between lessons.</p>
+          </section>
+          <div className="daily-note">
+            <span className="note-icon">✦</span>
+            <p>“You don’t have to be perfect to make progress.”</p>
+            <span>YOUR DAILY REMINDER</span>
+          </div>
+        </div>
+        <aside className="home-right">
+          <section className="progress-card">
+            <div className="section-row">
+              <h3>Your daily rhythm</h3>
+              <Target size={19} />
+            </div>
+            <div
+              className="goal-ring"
+              style={
+                {
+                  "--goal-progress": `${Math.min(100, (stats.minutes / goal) * 100)}%`,
+                } as React.CSSProperties
+              }
+            >
+              <div>
+                <b>
+                  {stats.minutes}
+                  <span> / {goal}</span>
+                </b>
+                <span>minutes today</span>
+              </div>
+            </div>
+            <p>
+              {stats.minutes >= goal
+                ? "You reached your goal. Nicely done!"
+                : "A few minutes today. A little more confidence tomorrow."}
+            </p>
+            <div className="goal-detail">
+              <span>Daily goal</span>
+              <Link to="/settings">
+                {goal} minutes <PencilLine size={12} />
+              </Link>
+            </div>
+          </section>
+          <section className="streak-card">
+            <div className="streak-top">
+              <span className="flame-icon">
+                <Flame size={24} />
+              </span>
+              <div>
+                <b>
+                  {stats.streak} day{stats.streak !== 1 ? "s" : ""}
+                </b>
+                <span>Your learning streak</span>
+              </div>
+              <span className="streak-spark">✦</span>
+            </div>
+            <div className="week-row">
+              {days.map((d, i) => (
+                <div key={i}>
+                  <span>{d}</span>
+                  <span
+                    className={`day-circle ${stats.weekDays.some((date) => (new Date(`${date}T12:00:00+08:00`).getDay() + 6) % 7 === i) ? "done" : ""}`}
+                  >
+                    {stats.weekDays.some(
+                      (date) => (new Date(`${date}T12:00:00+08:00`).getDay() + 6) % 7 === i,
+                    ) ? (
+                      <Check size={12} />
+                    ) : (
+                      <span />
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="streak-saver">
+              <ShieldCheck size={14} />
+              {stats.protectedDay ? "Streak-saver used this week" : "1 streak-saver each week"}
+              <span>ⓘ</span>
+            </div>
+          </section>
+          <section className="challenge-card">
+            <div className="challenge-top">
+              <span className="activity-icon yellow">
+                <Trophy size={22} />
+              </span>
+              <span className="tiny-tag">THIS WEEK’S CHALLENGE</span>
+            </div>
+            <h3>Show up for yourself.</h3>
+            <p>
+              Complete 3 learning activities.
+              <br />
+              Little wins add up.
+            </p>
+            <div className="challenge-progress">
+              <span style={{ width: `${Math.min(100, (stats.weeklyActivities / 3) * 100)}%` }} />
+            </div>
+            <div className="challenge-bottom">
+              <span>{Math.min(3, stats.weeklyActivities)} / 3 complete</span>
+              <span>
+                <Trophy size={13} /> Consistency badge
+              </span>
+            </div>
+          </section>
+          <div className="coach-note">
+            <span>
+              <Sparkles size={18} />
+            </span>
+            <div>
+              <h4>A coach, not a shortcut.</h4>
+              <p>AI helps you find a clearer voice. The ideas—and the words—stay yours.</p>
+              <Link to="/privacy">
+                How we keep learning safe <ArrowRight size={12} />
+              </Link>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </Shell>
+  );
 }
