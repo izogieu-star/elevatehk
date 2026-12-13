@@ -3,7 +3,19 @@ import { useSyncExternalStore } from "react";
 const KEY = "wq-sound";
 const FILES = ["coin", "jump", "land", "fall"] as const;
 type Clip = (typeof FILES)[number];
-export type Feedback = "correct" | "wrong" | "gem" | "step" | "land" | "lift" | "complete" | "tap";
+export type Feedback =
+  | "correct"
+  | "wrong"
+  | "gem"
+  | "step"
+  | "land"
+  | "lift"
+  | "complete"
+  | "tap"
+  | "clunk"
+  | "splash"
+  | "hop"
+  | "click";
 let on = true;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -100,6 +112,10 @@ const VIBRATION: Record<Feedback, number | number[]> = {
   lift: 20,
   complete: [30, 50, 30, 50, 90],
   tap: 8,
+  clunk: 30,
+  splash: [50, 40, 30],
+  hop: 18,
+  click: 25,
 };
 export function feedback(kind: Feedback) {
   if (typeof window === "undefined" || !getSoundOn()) return;
@@ -112,5 +128,9 @@ export function feedback(kind: Feedback) {
   else if (kind === "land") clip("land", 0.8);
   else if (kind === "lift") clip("jump", 0.5, 1.35);
   else if (kind === "tap") tone(660, 0, 0.08, 0.08);
+  else if (kind === "clunk") clip("land", 0.9, 0.7);
+  else if (kind === "splash") clip("fall", 0.55, 0.7);
+  else if (kind === "hop") clip("jump", 0.55, 1.15);
+  else if (kind === "click") clip("land", 0.7, 1.5);
   else [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.11, 0.5, 0.2));
 }

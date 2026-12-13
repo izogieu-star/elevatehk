@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { gameTitle } from "@/game/registry";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Trophy, BookOpen, Flame, Sparkles, PenLine } from "lucide-react";
 import { accountOptions, statsOf } from "@/lib/quest-queries";
@@ -83,9 +84,7 @@ function Progress() {
                 }}
               >
                 <span>
-                  {{ runner: "Word Gem Runner", glide: "Skyward Glide", memory: "Memory Grid" }[
-                    s.game
-                  ] ?? "Number Span"}
+                  {gameTitle(s.game) ?? (s.game === "memory" ? "Memory Grid" : "Number Span")}
                 </span>
                 <b>{s.score} points</b>
               </p>
@@ -98,15 +97,16 @@ function Progress() {
       <div className="panel" style={{ marginTop: 24 }}>
         <h2>How your rhythm works</h2>
         <p style={{ marginTop: 15, fontSize: 12 }}>
-          A completed learning activity keeps your streak going; games alone don’t. Your
-          streak-saver can protect one missed day each week. Daily and weekly boundaries follow Hong
-          Kong time. Vocabulary: 20 XP · Review: 10 XP · Writing feedback: 30 XP · Meaningful
-          revision: 15 XP · Games: 5 XP each, up to 10 a day. Replaying the same activity on the
-          same day doesn’t duplicate learning rewards.
+          A completed learning activity or a finished mission game (Cargo Crane, Parcel Packing,
+          Chameleon Crossing) keeps your streak going; Word Gem Runner and Skyward Glide alone
+          don’t. Your streak-saver can protect one missed day each week. Daily and weekly boundaries
+          follow Hong Kong time. Vocabulary: 20 XP · Review: 10 XP · Writing feedback: 30 XP ·
+          Meaningful revision: 15 XP · Games: 5 XP each, up to 10 a day. Replaying the same activity
+          on the same day doesn’t duplicate learning rewards.
         </p>
         <p style={{ marginTop: 10, fontSize: 12 }}>
-          Daily minutes are estimated from completed learning activities, not a stopwatch. A
-          protected day is not counted as study time.
+          Daily minutes are estimated from completed learning activities and mission games, not a
+          stopwatch. A protected day is not counted as study time.
         </p>
       </div>
     </Shell>

@@ -2868,3 +2868,150 @@ a.climb-step:hover {
     height: 30px;
   }
 }
+/* Mission games */
+.game-selection {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.game-card.crane {
+  background: linear-gradient(170deg, var(--sage) 0%, var(--card) 62%);
+}
+.game-card.packing {
+  background: linear-gradient(170deg, var(--peach) 0%, var(--card) 62%);
+}
+.game-card.chameleon {
+  background: linear-gradient(170deg, var(--lavender) 0%, var(--card) 62%);
+}
+.game-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.game-tags span {
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 9%, var(--card));
+}
+.game-best {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold-ink);
+  margin-top: auto;
+}
+.mission-stage {
+  height: min(60vh, 500px);
+  min-height: 320px;
+}
+.game-prompt.compact {
+  min-height: 0;
+  padding: 10px 14px;
+}
+.game-prompt.compact p {
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+.game-options.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.game-options.four button {
+  font-size: 19px;
+}
+.game-options button:disabled {
+  opacity: 0.45;
+}
+.rule-sign {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0 auto 12px;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 22px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--primary);
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+  animation: pop-in 0.35s ease both;
+}
+.rule-sign.word {
+  border-color: var(--gold-ink);
+}
+.rule-sign b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--foreground);
+}
+.swatch {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background-size: cover;
+}
+.ink-key {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin: 10px 0 4px;
+  text-align: left;
+}
+.ink-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pack-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.pack-controls .primary-button {
+  margin-top: 0;
+  justify-content: center;
+}
+.pack-row {
+  display: grid;
+  gap: 8px;
+}
+.pack-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pack-row.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pack-row button {
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  transition: transform 0.1s ease;
+}
+.pack-row button:active {
+  transform: scale(0.96);
+}
+.pack-row button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+@media (max-width: 700px) {
+  .mission-stage {
+    height: min(44vh, 420px);
+    min-height: 260px;
+  }
+}

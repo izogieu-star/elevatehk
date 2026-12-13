@@ -56,6 +56,42 @@ export type Database = {
           },
         ]
       }
+      game_progress: {
+        Row: {
+          best_score: number
+          game: string
+          missions_completed: number
+          stage: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_score?: number
+          game: string
+          missions_completed?: number
+          stage?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          best_score?: number
+          game?: string
+          missions_completed?: number
+          stage?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_scores: {
         Row: {
           created_at: string
@@ -428,6 +464,16 @@ export type Database = {
       }
       learner_eligible: { Args: Record<PropertyKey, never>; Returns: boolean }
       learning_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      record_game_progress: {
+        Args: {
+          p_game: string
+          p_score: number
+          p_stage: number
+          p_user: string
+          p_won: boolean
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

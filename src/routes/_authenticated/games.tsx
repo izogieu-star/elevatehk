@@ -1,16 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import {
-  Component,
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
   ArrowLeft,
@@ -18,22 +8,35 @@ import {
   Bird,
   ChevronLeft,
   ChevronRight,
+  Container,
   Gem,
+  Package,
+  Palette,
   Pause,
   Play,
 } from "lucide-react";
 import { accountOptions, contentOptions, statsOf } from "@/lib/quest-queries";
-import { saveGame } from "@/lib/quest.functions";
 import { feedback } from "@/lib/feedback";
 import { mulberry32, type QuizWord, type Rng } from "@/game/sim/questions";
 import { createRunner, currentGate, steer, stepRunner, type RunnerState } from "@/game/sim/runner";
 import { answerGlide, createGlide, stepGlide, type GlideState } from "@/game/sim/glide";
-import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
+import { GAMES, type GameId } from "@/game/registry";
+import { Shell, SectionTitle } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
+import {
+  Ending,
+  Intro,
+  SceneBoundary,
+  useDebugHook,
+  useGameSave,
+} from "@/components/quest/game-frame";
+import CraneGame from "@/components/quest/games/crane";
+import ChameleonGame from "@/components/quest/games/chameleon";
+import PackingGame from "@/components/quest/games/packing";
 import { pageHead } from "@/lib/head";
 const RunnerScene = lazy(() => import("@/game/scene/runner-scene"));
 const GlideScene = lazy(() => import("@/game/scene/glide-scene"));
-type GameId = "runner" | "glide";
+const ART = { runner: Gem, glide: Bird, crane: Container, packing: Package, chameleon: Palette };
 export const Route = createFileRoute("/_authenticated/games")({
   validateSearch: z.object({ game: z.string().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -51,7 +54,7 @@ function Games() {
   const { data: content } = useSuspenseQuery(contentOptions());
   const stats = statsOf(account);
   const { game } = Route.useSearch();
-  const selected = game === "runner" || game === "glide" ? game : null;
+  const selected: GameId | null = GAMES.find((g) => g.id === game)?.id ?? null;
   return (
     <Shell active="Games" signedIn xp={stats.xp} streak={stats.streak}>
       {selected ? (
@@ -62,169 +65,62 @@ function Games() {
           </Link>
           {selected === "runner" ? (
             <RunnerGame words={content.words} />
-          ) : (
+          ) : selected === "glide" ? (
             <GlideGame words={content.words} />
+          ) : selected === "crane" ? (
+            <CraneGame />
+          ) : selected === "packing" ? (
+            <PackingGame />
+          ) : (
+            <ChameleonGame />
           )}
         </div>
       ) : (
         <>
           <SectionTitle
             eyebrow="A PLAYFUL LITTLE PAUSE"
-            title="Play with your words."
-            description="Two quick games above the clouds, built from the words you’re learning."
+            title="Pick a mission."
+            description="Short 3D challenges for your words, numbers and wits. Each one has a job to finish."
           />
           <div className="game-selection">
-            <div className="panel game-card runner">
-              <span className="game-art runner" aria-hidden="true">
-                <Gem size={40} />
-              </span>
-              <h2>Word Gem Runner</h2>
-              <p>
-                Run along the floating stones. Read the meaning, then steer into the gem with the
-                matching word.
-              </p>
-              <Link className="primary-button" to="/games" search={{ game: "runner" }}>
-                Play Word Gem Runner <ArrowRight size={17} />
-              </Link>
-            </div>
-            <div className="panel game-card glide">
-              <span className="game-art glide" aria-hidden="true">
-                <Bird size={40} />
-              </span>
-              <h2>Skyward Glide</h2>
-              <p>
-                A tired bird is flying home. Every right word lifts its wings. Keep it above the
-                clouds until it reaches its nest.
-              </p>
-              <Link className="primary-button" to="/games" search={{ game: "glide" }}>
-                Play Skyward Glide <ArrowRight size={17} />
-              </Link>
-            </div>
+            {GAMES.map((g) => {
+              const Icon = ART[g.id];
+              const saved = account.progress.find((p) => p.game === g.id);
+              return (
+                <div className={`panel game-card ${g.id}`} key={g.id}>
+                  <span className={`game-art ${g.id}`} aria-hidden="true">
+                    <Icon size={40} />
+                  </span>
+                  <h2>{g.title}</h2>
+                  <p>{g.mission}</p>
+                  <p className="game-tags">
+                    {g.skills.map((skill) => (
+                      <span key={skill}>{skill}</span>
+                    ))}
+                  </p>
+                  <p className="game-best">
+                    {saved
+                      ? `Best score ${saved.best_score}` +
+                        (g.kind === "mission"
+                          ? ` · ${saved.missions_completed} ${saved.missions_completed === 1 ? "mission" : "missions"} complete · Stage ${saved.stage} of 5`
+                          : "")
+                      : "Not played yet"}
+                  </p>
+                  <Link className="primary-button" to="/games" search={{ game: g.id }}>
+                    Play {g.title} <ArrowRight size={17} />
+                  </Link>
+                </div>
+              );
+            })}
           </div>
           <p className="game-disclaimer">
-            Just for fun and a little word practice, not a promise of better intelligence, grades or
+            Just for fun and a little practice, not a promise of better intelligence, grades or
             brain performance. Game XP is capped at 10 a day.
           </p>
         </>
       )}
     </Shell>
   );
-}
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  override render() {
-    return this.state.failed ? (
-      <p className="climb-loading">This game needs 3D graphics, which this device can’t show.</p>
-    ) : (
-      this.props.children
-    );
-  }
-}
-function useGameSave(game: GameId) {
-  const save = useServerFn(saveGame);
-  const query = useQueryClient();
-  const [id, setId] = useState("");
-  const mutation = useMutation({
-    mutationFn: save,
-    onSuccess: () => query.invalidateQueries({ queryKey: ["quest-account"] }),
-  });
-  return {
-    mutation,
-    begin() {
-      mutation.reset();
-      const next = crypto.randomUUID();
-      setId(next);
-      return next;
-    },
-    send: (score: number, key = id) => mutation.mutate({ data: { game, score, id: key } }),
-  };
-}
-function Intro({
-  icon,
-  title,
-  children,
-  onStart,
-}: {
-  icon: ReactNode;
-  title: string;
-  children: ReactNode;
-  onStart: () => void;
-}) {
-  return (
-    <div className="panel game-intro">
-      <span className="game-art">{icon}</span>
-      <h2>{title}</h2>
-      {children}
-      <p className="game-small">60 seconds · Pause anytime · +5 XP per game per day</p>
-      <button className="primary-button" onClick={onStart}>
-        Start game <Play size={15} />
-      </button>
-    </div>
-  );
-}
-function Ending({
-  title,
-  note,
-  score,
-  save,
-  onAgain,
-}: {
-  title: string;
-  note: string;
-  score: number;
-  save: ReturnType<typeof useGameSave>;
-  onAgain: () => void;
-}) {
-  return (
-    <div className="game-ending" role="status">
-      <h2>{title}</h2>
-      <p>{note}</p>
-      <div className="stat-big">{score}</div>
-      <p>Your score</p>
-      {save.mutation.isPending ? (
-        <p>Saving your score…</p>
-      ) : save.mutation.data ? (
-        <p className="success-notice">Score saved · +{save.mutation.data.xp} XP</p>
-      ) : (
-        <>
-          <ErrorNotice
-            error={
-              save.mutation.error &&
-              new Error("Your score couldn’t be saved. Check your connection and try again.")
-            }
-          />
-          <button className="secondary-button" onClick={() => save.send(score)}>
-            Retry saving score
-          </button>
-        </>
-      )}
-      <button className="primary-button" onClick={onAgain}>
-        Play again <ArrowRight size={15} />
-      </button>
-    </div>
-  );
-}
-/** In development, `window.__wq.sim(seconds)` fast-forwards the running game for checks. */
-function useDebugHook(step: (dt: number) => void, state: () => unknown) {
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    const hook = {
-      sim(seconds: number) {
-        for (let i = 0; i < seconds * 60; i++) step(1 / 60);
-        return state();
-      },
-      get state() {
-        return state();
-      },
-    };
-    (window as unknown as { __wq?: typeof hook }).__wq = hook;
-    return () => {
-      delete (window as unknown as { __wq?: typeof hook }).__wq;
-    };
-  }, [step, state]);
 }
 function RunnerGame({ words }: { words: QuizWord[] }) {
   const [phase, setPhase] = useState<"intro" | "playing" | "ended">("intro");

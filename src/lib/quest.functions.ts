@@ -11,7 +11,10 @@ import {
   hkDay,
   countWords,
   meaningfulRevision,
+  isMission,
+  MISSION_MINUTES,
 } from "./quest-rules";
+import { GAME_IDS } from "@/game/registry";
 export const getContent = createServerFn({ method: "GET" }).handler(async () => {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   const db = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
@@ -42,8 +45,16 @@ export const getAccount = createServerFn({ method: "GET" })
       .single();
     if (error) throw new Error("Your profile could not load.");
     if (!learningEligible(profile))
-      return { profile, stats: null, reviews: [], attempts: [], scores: [], steps: [] };
-    const [stats, reviews, attempts, scores, steps] = await Promise.all([
+      return {
+        profile,
+        stats: null,
+        reviews: [],
+        attempts: [],
+        scores: [],
+        steps: [],
+        progress: [],
+      };
+    const [stats, reviews, attempts, scores, steps, progress] = await Promise.all([
       context.supabase.rpc("learning_stats"),
       context.supabase.from("word_reviews").select("*").eq("user_id", context.userId),
       context.supabase
@@ -59,8 +70,19 @@ export const getAccount = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(20),
       context.supabase.from("path_progress").select("step_id").eq("user_id", context.userId),
+      context.supabase
+        .from("game_progress")
+        .select("game,best_score,missions_completed,stage")
+        .eq("user_id", context.userId),
     ]);
-    if (stats.error || reviews.error || attempts.error || scores.error || steps.error)
+    if (
+      stats.error ||
+      reviews.error ||
+      attempts.error ||
+      scores.error ||
+      steps.error ||
+      progress.error
+    )
       throw new Error("Your progress could not load.");
     return {
       profile,
@@ -69,6 +91,7 @@ export const getAccount = createServerFn({ method: "GET" })
       attempts: attempts.data ?? [],
       scores: scores.data ?? [],
       steps: (steps.data ?? []).map((s) => s.step_id),
+      progress: progress.data ?? [],
     };
   });
 export const savePreferences = createServerFn({ method: "POST" })
@@ -188,9 +211,11 @@ export const saveGame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     z.object({
-      game: z.enum(["runner", "glide"]),
+      game: z.enum(GAME_IDS),
       score: z.number().int().min(0).max(1000),
       id: z.string().uuid(),
+      won: z.boolean().default(false),
+      stage: z.number().int().min(1).max(5).default(1),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -201,21 +226,50 @@ export const saveGame = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
-    const { error } = await db
+    const { data: saved, error } = await db
       .from("game_scores")
       .upsert(
         { id: data.id, user_id: context.userId, game: data.game, score: data.score },
         { onConflict: "id", ignoreDuplicates: true },
-      );
+      )
+      .select("id");
     if (error) throw new Error("Score could not save.");
+    // A retry of the same round finds its score already saved and must not count twice.
+    let best = data.score;
+    let missions = 0;
+    if (saved.length) {
+      const { data: progress, error: e } = await db.rpc("record_game_progress", {
+        p_user: context.userId,
+        p_game: data.game,
+        p_score: data.score,
+        p_won: data.won,
+        p_stage: data.stage,
+      });
+      if (e) throw new Error("Progress could not save.");
+      const row = progress as { best?: number; missions?: number } | null;
+      best = row?.best ?? best;
+      missions = row?.missions ?? 0;
+    } else {
+      const { data: row } = await context.supabase
+        .from("game_progress")
+        .select("best_score,missions_completed")
+        .eq("user_id", context.userId)
+        .eq("game", data.game)
+        .maybeSingle();
+      best = row?.best_score ?? best;
+      missions = row?.missions_completed ?? 0;
+    }
+    // A mission game counts toward the daily goal and streak once something was got right.
+    const mission = isMission(data.game);
+    if (mission && data.score <= 0) return { xp: 0, best, missions };
     const { data: xp, error: e } = await db.rpc("award_learning", {
       p_user: context.userId,
-      p_kind: "game",
+      p_kind: mission ? "mission" : "game",
       p_key: data.game,
-      p_minutes: 0,
+      p_minutes: mission ? MISSION_MINUTES : 0,
     });
     if (e) throw new Error("Reward could not save.");
-    return { xp: xp ?? 0 };
+    return { xp: xp ?? 0, best, missions };
   });
 export const saveWriting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

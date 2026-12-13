@@ -1,3 +1,4 @@
+import { MISSION_GAMES } from "@/game/registry";
 export const INTERESTS = [
   "Gaming",
   "Music",
@@ -52,4 +53,11 @@ export function gameReward(already: number) {
 }
 export function memoryScore(correct: number) {
   return Math.min(1000, Math.max(0, correct) * 10);
+}
+/** Finished mission games count as a little study time toward the daily goal. */
+export const MISSION_MINUTES = 2;
+const MISSIONS: readonly string[] = MISSION_GAMES;
+/** Mission games keep the streak and feed the daily goal; the two word games do not. */
+export function isMission(game: string) {
+  return MISSIONS.includes(game);
 }
