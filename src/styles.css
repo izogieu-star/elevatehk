@@ -2843,3 +2843,28 @@ a.climb-step:hover {
     transform: none;
   }
 }
+@media (max-width: 700px) {
+  .topbar {
+    gap: 8px;
+  }
+  .topbar-right {
+    gap: 9px;
+    flex-shrink: 0;
+  }
+  .mobile-brand {
+    min-width: 0;
+  }
+  .mobile-brand .brand {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .mobile-brand .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .sound-toggle,
+  .topbar .avatar {
+    width: 30px;
+    height: 30px;
+  }
+}
