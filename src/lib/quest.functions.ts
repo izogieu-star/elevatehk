@@ -1,0 +1,76 @@
+import { createServerFn } from '@tanstack/react-start';
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import type { Database } from '@/integrations/supabase/types';
+import { INTERESTS, learningEligible, matchesAnswer, nextReview, hkDay, countWords, meaningfulRevision } from './quest-rules';
+export const getContent = createServerFn({method:'GET'}).handler(async()=>{
+ const key=process.env['SUPABASE_PUBLISHABLE_KEY']!;
+ const db=createClient<Database>(process.env['SUPABASE_URL']!,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>{const h=new Headers(init?.headers);if(h.get('Authorization')===`Bearer ${key}`)h.delete('Authorization');h.set('apikey',key);return fetch(input,{...init,headers:h});}}});
+ const [words,task]=await Promise.all([db.from('words').select('*').order('position'),db.from('writing_tasks').select('*').eq('id','tech-email').single()]);
+ if(words.error||task.error)throw new Error('The lessons could not load. Please try again.');return {words:words.data,task:task.data};
+});
+export const getAccount = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+ const {data:profile,error}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();
+ if(error)throw new Error('Your profile could not load.');
+ if(!learningEligible(profile))return {profile,stats:null,reviews:[],attempts:[],scores:[]};
+ const [stats,reviews,attempts,scores]=await Promise.all([context.supabase.rpc('learning_stats'),context.supabase.from('word_reviews').select('*').eq('user_id',context.userId),context.supabase.from('writing_attempts').select('*').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(20),context.supabase.from('game_scores').select('*').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(20)]);
+ if(stats.error||reviews.error||attempts.error||scores.error)throw new Error('Your progress could not load.');
+ return {profile,stats:stats.data,reviews:reviews.data??[],attempts:attempts.data??[],scores:scores.data??[]};
+});
+export const savePreferences=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({age:z.enum(['12','13-15','16-18']),interests:z.array(z.enum(INTERESTS)).max(6),goal:z.union([z.literal(10),z.literal(15),z.literal(20)]),parentEmail:z.string().email().optional()})).handler(async({data,context})=>{
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
+ const {data:old}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();
+ if(!old)throw new Error('Account not found.');
+ const age=old.age_band??data.age;
+ if(age==='12'&&!old.onboarded&&!data.parentEmail)throw new Error('Please enter your parent’s email.');
+ const {error}=await db.from('profiles').update({age_band:age,interests:data.interests,daily_goal:data.goal,onboarded:true,consent_status:old.onboarded?old.consent_status:age==='12'?'pending':'approved'}).eq('id',context.userId);
+ if(error)throw new Error('Your preferences could not be saved.');
+ if(age==='12'&&!old.onboarded&&data.parentEmail){const {error:e}=await db.from('parent_consents').upsert({user_id:context.userId,parent_email:data.parentEmail});if(e)throw new Error('Parent details could not be saved.');}
+ return {pending:age==='12'&&old.consent_status!=='approved'};
+});
+export const completeQuiz=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({answers:z.array(z.object({wordId:z.string(),answer:z.string().max(500)})).min(1).max(36),mode:z.enum(['meaning','blank','spelling']),review:z.boolean()})).handler(async({data,context})=>{
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
+ const {data:p}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();if(!learningEligible(p))throw new Error('Complete onboarding and parent approval first.');
+ const {data:words}=await db.from('words').select('*').eq('word_set_id','digital-world');if(!words)throw new Error('Lesson unavailable.');
+ const ids=new Set(data.answers.map(a=>a.wordId));
+ const {data:reviews}=await db.from('word_reviews').select('*').eq('user_id',context.userId);
+ const due=(reviews??[]).filter(r=>r.due_date<=hkDay());
+ if(data.review){if(!due.length||due.some(r=>!ids.has(r.word_id)))throw new Error('Complete all due words to finish the review.');}else if(words.some(w=>!ids.has(w.id)))throw new Error('Complete the full set to finish this lesson.');
+ let correct=0;const results=[];
+ for(const a of data.answers){const w=words.find(w=>w.id===a.wordId);if(!w)throw new Error('Unknown word.');const ok=matchesAnswer(a.answer,data.mode==='meaning'?w.meaning:w.word);if(ok)correct++;results.push({wordId:w.id,correct:ok});}
+ // A wrong answer remains due sooner, even if it is corrected in the same round.
+ for(const id of ids){const first=results.filter(r=>r.wordId===id);const ok=first.every(r=>r.correct);const old=reviews?.find(r=>r.word_id===id);const {error}=await db.from('word_reviews').upsert({user_id:context.userId,word_id:id,...nextReview(ok,old?.stage??0,old?.last_reviewed??null,hkDay())});if(error)throw new Error('Review could not save.');}
+ const {data:xp,error}=await db.rpc('award_learning',{p_user:context.userId,p_kind:data.review?'review':'vocabulary',p_key:'digital-world',p_minutes:5});if(error)throw new Error('Reward could not save.');return {correct,total:data.answers.length,xp:xp??0};
+});
+export const saveGame=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({game:z.enum(['memory','number']),score:z.number().int().min(0).max(1000),id:z.string().uuid()})).handler(async({data,context})=>{
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:p}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();if(!learningEligible(p))throw new Error('Your learning account is not approved.');
+ const {error}=await db.from('game_scores').upsert({id:data.id,user_id:context.userId,game:data.game,score:data.score},{onConflict:'id',ignoreDuplicates:true});if(error)throw new Error('Score could not save.');
+ const {data:xp,error:e}=await db.rpc('award_learning',{p_user:context.userId,p_kind:'game',p_key:data.game,p_minutes:0});if(e)throw new Error('Reward could not save.');return {xp:xp??0};
+});
+export const saveWriting=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({id:z.string().uuid(),body:z.string().max(5000),previousId:z.string().uuid().optional()})).handler(async({data,context})=>{
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:p}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();if(!learningEligible(p))throw new Error('Your learning account is not approved.');
+ const {data:old}=await db.from('writing_attempts').select('user_id,status').eq('id',data.id).maybeSingle();if(old&&(old.user_id!==context.userId||old.status!=='draft'))throw new Error('Start a new revision to change a submitted attempt.');
+ if(data.previousId){const {data:prev}=await db.from('writing_attempts').select('user_id,status').eq('id',data.previousId).single();if(prev?.user_id!==context.userId||prev.status!=='complete')throw new Error('Invalid revision.');}
+ const {error}=await db.from('writing_attempts').upsert({id:data.id,user_id:context.userId,task_id:'tech-email',body:data.body,previous_id:data.previousId??null});if(error)throw new Error('Draft could not save.');return {saved:true};
+});
+export const submitWriting=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({id:z.string().uuid()})).handler(async({data,context})=>{
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:p}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();if(!learningEligible(p))throw new Error('Your learning account is not approved.');
+ const {data:a}=await db.from('writing_attempts').select('*').eq('id',data.id).eq('user_id',context.userId).single();if(!a)throw new Error('Save your draft first.');if(a.status==='complete')return {feedback:a.feedback,xp:0};if(a.status!=='draft')throw new Error('This request is already being processed. If it failed, start a new attempt rather than repeating it.');
+ const length=countWords(a.body);if(length<100||length>200)throw new Error('Please write between 100 and 200 words.');
+ if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(a.body)||/\b\d[\d\s+-]{7,}\d\b/.test(a.body))throw new Error('Please remove contact details before submitting.');
+ const {data:claimed}=await db.from('writing_attempts').update({status:'processing'}).eq('id',a.id).eq('status','draft').select('id');if(!claimed?.length)throw new Error('This attempt is already being processed.');
+ const {data:task}=await db.from('writing_tasks').select('prompt').eq('id',a.task_id).single();
+ try{const {coachWriting}=await import('./quest-ai.server');const feedback=await coachWriting(a.body,task?.prompt??'Write an email about screen time.');
+ const {error}=await db.from('writing_attempts').update({feedback,status:'complete'}).eq('id',a.id);if(error)throw new Error('Feedback could not save.');
+ let kind='writing';if(a.previous_id){const {data:prev}=await db.from('writing_attempts').select('body').eq('id',a.previous_id).eq('user_id',context.userId).single();if(!prev||!meaningfulRevision(prev.body,a.body))return {feedback,xp:0};kind='revision';}
+ if(feedback.refused)return {feedback,xp:0};const {data:xp,error:e}=await db.rpc('award_learning',{p_user:context.userId,p_kind:kind,p_key:a.task_id,p_minutes:kind==='revision'?3:7});if(e)throw new Error('Reward could not save.');return {feedback,xp:xp??0};
+ }catch{await db.from('writing_attempts').update({status:'failed'}).eq('id',a.id);throw new Error('The coach could not finish this attempt. Your writing is saved. Start a new attempt if you want to try again.');}
+});
+export const personalizedExample=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({wordId:z.string()})).handler(async({data,context})=>{
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:p}=await context.supabase.from('profiles').select('*').eq('id',context.userId).single();if(!learningEligible(p))throw new Error('Your learning account is not approved.');
+ const {data:w}=await db.from('words').select('*').eq('id',data.wordId).single();if(!w)throw new Error('Word not found.');const interestKey=(p?.interests??[]).slice().sort().join(',');if(!interestKey)return {example:w.example,personalized:false};
+ const {data:cached}=await db.from('personalized_examples').select('example').eq('user_id',context.userId).eq('word_id',w.id).eq('interest_key',interestKey).maybeSingle();if(cached)return {example:cached.example,personalized:true};
+ try{const {makeExample}=await import('./quest-ai.server');const example=await makeExample(w.word,w.meaning,interestKey);const {error}=await db.from('personalized_examples').upsert({user_id:context.userId,word_id:w.id,interest_key:interestKey,example});if(error)throw error;return {example,personalized:true};}catch{return {example:w.example,personalized:false};}
+});
+export const deleteAccount=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({confirmation:z.literal('DELETE')})).handler(async({context})=>{const {supabaseAdmin}=await import('@/integrations/supabase/client.server');const {error}=await supabaseAdmin.auth.admin.deleteUser(context.userId);if(error)throw new Error('Your account could not be deleted.');return {deleted:true};});

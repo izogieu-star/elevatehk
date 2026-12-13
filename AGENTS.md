@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## WordQuest architecture
+- Keep learning screens under the Cloud-authenticated route layout; its account eligibility gate prevents pending learners from rendering learning screens.
+- Keep private reads scoped to the authenticated Cloud client; privileged writes must verify learner eligibility before using the generated server-only client.
+- Award XP atomically through `award_learning` with unique daily activity keys so retries cannot duplicate rewards.
+- Keep growing learning content in Cloud tables and read one starter set/task at a time to keep server memory bounded.
+- Keep AI calls in `quest-ai.server.ts` using the typed Lovable Gateway SDK; the interface calls protected actions and never provides arbitrary prompts or models.
+- Keep parent approval tokens hashed and confirmation atomic; delivery must use managed app email only after sender-domain verification.
+- Keep design colors in semantic tokens in `src/styles.css`; shared learning presentation lives in `src/components/quest`.
