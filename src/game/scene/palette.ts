@@ -32,23 +32,41 @@ export const RIVER = {
   reed: "#5f9478",
   skin: "#7fb069",
 } as const;
-export const HARBOUR = {
-  water: "#5aa6ba",
-  hull: "#2c4a5e",
-  deck: "#d8cbb3",
-  cabin: "#f6ecd9",
-  crane: "#e2a43b",
-  steel: "#56646b",
-  quay: "#aeb1ad",
-  float: "#d9534a",
-  containers: ["#3f8f7f", "#ef9f7c", "#9d8fe0", "#e8c468"],
+export const GARDEN = {
+  roof: "#cfc6b4",
+  soil: "#7a6450",
+  stem: "#4f8a5b",
+  petals: ["#ef9f7c", "#e8c468", "#9d8fe0", "#f08fa8", "#ffffff"],
+  heart: "#f0a13c",
+  pot: "#c9744f",
+  cracked: "#8d6b5c",
+  drop: "#5aa9d6",
+  golden: "#f2c14e",
 } as const;
-export const PARCEL = {
-  crate: "#d9b98a",
-  inside: "#3b3a36",
-  done: "#c6a878",
-  tape: "#f6ecd9",
-  drone: "#2f3e46",
-  rotor: "#9fb3bb",
-  blocks: ["#3f9c8a", "#ef9f7c", "#9d8fe0"],
+export const JUNCTION = {
+  island: "#a9c3a4",
+  road: "#d8cbb3",
+  rail: "#56646b",
+  post: "#2f3e46",
+  arm: "#f6ecd9",
+  band: "#c8372d",
+  trams: ["#3f8f7f", "#c8553d", "#3d6fb0", "#8a5fb5", "#d49a2a"],
+  cream: "#f6ecd9",
+  glass: "#22403a",
+} as const;
+export const BRIDGE = {
+  deck: "#9a6b4b",
+  post: "#6f4a33",
+  rope: "#4b3a2f",
+  paper: "#fbf6e9",
+  cap: "#2f3e46",
+  glow: "#ffd98a",
+} as const;
+export const TABLET = {
+  stone: "#b7ae9c",
+  face: "#fbf6e9",
+  picked: "#d7efe9",
+  right: "#f3d98a",
+  wrong: "#f4d3cc",
+  edge: "#3f8f7f",
 } as const;

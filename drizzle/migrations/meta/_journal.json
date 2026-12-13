@@ -36,6 +36,20 @@
       "when": 1797194597824,
       "tag": "0004_wordquest_mission_games",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797197976632,
+      "tag": "0005_wordquest_sky_games_and_league",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797198644734,
+      "tag": "0006_wordquest_study_groups",
+      "breakpoints": true
     }
   ]
 }

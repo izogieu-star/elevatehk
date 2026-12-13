@@ -8,9 +8,14 @@
 - [x] Sound and vibration feedback with one mute switch; confetti and motion on answers.
 - [x] Scroll parallax sky layers.
 - [x] 3D games: Word Gem Runner and Skyward Glide (replaced Memory Grid and Number Span).
-- [x] Mission game library Phase 1: Cargo Crane, Parcel Packing, Chameleon Crossing, with saved best score and mission progress.
-- [ ] Mission game library Phases 2-5 (Lighthouse Watch, Star Chart, Dim Sum Rush, then the rest) — waiting for the owner's review of Phase 1 and a go-ahead.
-- [ ] Words-practised saving and the one-line recap — built with the first vocabulary mission game (Dim Sum Rush, Phase 2).
+- [x] Sky missions replacing Cargo Crane, Parcel Packing and Chameleon Crossing: Rain Garden, Tram Junction, Lantern Bridge.
+- [x] 3D Word Match sprint (games hall and staircase stones).
+- [x] Staircase rework: words revealed three at a time, tap any passed stone to replay it, writing off the path.
+- [x] Writing as an optional +50 XP bonus quest.
+- [x] Leaderboards for everyone under made-up nicknames (weekly XP, stones climbed, each game).
+- [x] Private groups joined by a code, with their own leaderboards (owner chose "Both").
+- [ ] Later sky missions: Star Stones, Firefly Trail, Beacon Keeper, Cargo Sort — next round, once the owner has tried the first three.
+- [ ] More word sections above Section 1 (the staircase has one 12-word section) — needs the owner's choice of topics.
 - [x] Saved XP, streaks, badges, challenge and progress.
 - [x] Rule tests, public/mobile browser checks and temporary-learner quiz, drafts, AI/revision, game interaction and settings checks.
 - [ ] Additional account, under-13 and full game-score-save checks — need permitted signed-in test access; second test-account request declined.

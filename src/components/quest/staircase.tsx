@@ -30,14 +30,19 @@ function lastSeen(key: string, position: number) {
 /**
  * The floating stone staircase. The figure starts on the stone it was last seen on (kept on
  * this device) and hops up to `position`, so a step finished elsewhere is climbed on arrival.
+ * `stand` moves the figure down to an earlier stone the learner has chosen to revisit.
  */
 export function Staircase({
   userId,
   position,
+  stand = position,
+  onSelect,
   compact = false,
 }: {
   userId: string;
   position: number;
+  stand?: number;
+  onSelect?: (step: number) => void;
   compact?: boolean;
 }) {
   const key = `wq-climb:${userId}`;
@@ -47,13 +52,15 @@ export function Staircase({
   const [burst, setBurst] = useState(0);
   const arrive = useCallback(
     (at: number) => {
+      // Only a new highest stone is remembered and celebrated; revisits are not.
+      if (at <= seen.current) return;
+      seen.current = at;
+      setBurst((b) => b + 1);
       try {
         window.localStorage.setItem(key, String(at));
       } catch {
         // Without storage the climb simply replays next visit.
       }
-      if (at > seen.current) setBurst((b) => b + 1);
-      seen.current = at;
     },
     [key],
   );
@@ -62,8 +69,9 @@ export function Staircase({
     <div
       className={`climb-stage ${compact ? "compact" : ""}`}
       role="img"
-      aria-label={`A floating stone staircase rising into the sky. You are on step ${position} of ${PATH_STEPS.length}.`}
+      aria-label={`A floating stone staircase rising into the sky. You have climbed ${position} of ${PATH_STEPS.length} stones${stand < position ? ` and are standing on stone ${stand}` : ""}.`}
       data-scene-ready={ready ? "1" : undefined}
+      data-stone={stand}
     >
       <div className="climb-sky" aria-hidden="true">
         <span className="sky-cloud" style={{ top: "12%", left: "4%", width: 220 }} />
@@ -71,7 +79,14 @@ export function Staircase({
       </div>
       <SceneBoundary>
         <Suspense fallback={<p className="climb-loading">Raising the stones…</p>}>
-          <Scene position={position} from={from} onArrive={arrive} onReady={markReady} />
+          <Scene
+            position={position}
+            stand={stand}
+            from={from}
+            onArrive={arrive}
+            onReady={markReady}
+            {...(onSelect ? { onSelect } : {})}
+          />
         </Suspense>
       </SceneBoundary>
       <Celebration burst={burst} />

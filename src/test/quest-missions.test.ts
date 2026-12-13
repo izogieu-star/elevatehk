@@ -1,33 +1,32 @@
 import { describe, it, expect } from "vitest";
 import { mulberry32 } from "@/game/sim/questions";
 import { createDifficulty, record, LEVEL } from "@/game/sim/difficulty";
-import { answerCrane, createCrane, makeProblem, stepCrane, CRANE } from "@/game/sim/crane";
+import { createRain, makeSum, stepRain, typeRain, RAIN } from "@/game/sim/rain";
+import { createTram, stepTram, toggleGate, TRAM } from "@/game/sim/tram";
 import {
-  answerChameleon,
-  createChameleon,
+  answerLantern,
+  createLantern,
   flipEvery,
   makeRow,
-  stepChameleon,
-  CHAMELEON,
-} from "@/game/sim/chameleon";
+  stepLantern,
+  LANTERN,
+} from "@/game/sim/lantern";
 import {
-  createPacking,
-  fits,
-  fitsSomehow,
-  gapOrientations,
-  makePuzzle,
-  orientations,
-  placeBlock,
-  selectBlock,
-  stepPacking,
-  turnX,
-  turnY,
-  PACKING,
-  PIECES,
-  type PackingState,
-} from "@/game/sim/packing";
+  createMatch,
+  multiplier,
+  recap,
+  stepMatch,
+  tapMatch,
+  MATCH,
+  type MatchState,
+} from "@/game/sim/match";
 import { GAMES, MISSION_GAMES } from "@/game/registry";
 const DT = 1 / 60;
+const words = ["privacy", "device", "online", "digital", "network", "impact"].map((word) => ({
+  id: word,
+  word,
+  meaning: `meaning of ${word}`,
+}));
 describe("mission difficulty", () => {
   it("steps up after three right in a row and eases off after two wrong in a row", () => {
     const d = createDifficulty();
@@ -49,176 +48,275 @@ describe("mission difficulty", () => {
     expect(d.level).toBe(LEVEL.START);
   });
 });
-describe("Cargo Crane", () => {
-  it("offers four different crates with exactly one right answer at every level", () => {
-    const rng = mulberry32(11);
+/** Evaluate a sum as written, to check the stated answer independently. */
+function evaluate(text: string) {
+  const pct = /^(\d+)% of (\d+)$/.exec(text);
+  if (pct) return (Number(pct[1]) * Number(pct[2])) / 100;
+  return Function(
+    `"use strict";return (${text.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-")})`,
+  )() as number;
+}
+describe("Rain Garden", () => {
+  it("writes sums whose stated answer is right, whole and not negative at every level", () => {
+    const rng = mulberry32(3);
     for (let level = 1; level <= 5; level++)
-      for (let i = 0; i < 200; i++) {
-        const p = makeProblem(level, rng);
-        expect(new Set(p.options).size).toBe(4);
-        expect(p.options.filter((o) => o === p.answer)).toHaveLength(1);
-        expect(p.options.every((o) => Number.isInteger(o) && o >= 0)).toBe(true);
+      for (let i = 0; i < 300; i++) {
+        const sum = makeSum(level, rng);
+        expect(evaluate(sum.text), sum.text).toBe(sum.answer);
+        expect(Number.isInteger(sum.answer) && sum.answer >= 0, sum.text).toBe(true);
       }
   });
-  it("takes time off the tide for a wrong crate and sinks that crate", () => {
-    const rng = mulberry32(2);
-    const s = createCrane(rng);
-    const wrong = s.problem.options.findIndex((o) => o !== s.problem.answer);
-    expect(answerCrane(s, wrong)).toBe("drop");
-    expect(s.left).toBe(CRANE.DURATION - CRANE.PENALTY);
-    for (let i = 0; i < 120; i++) stepCrane(s, DT, rng);
-    expect(s.problem.sunk[wrong]).toBe(true);
-    expect(answerCrane(s, wrong)).toBeNull();
-    expect(s.loaded).toBe(0);
+  it("pops a drop and grows a flower the moment its answer is typed", () => {
+    const rng = mulberry32(5);
+    const s = createRain(rng);
+    const drop = s.drops[0]!;
+    const digits = String(drop.answer).split("");
+    const results = digits.map((d) => typeRain(s, d));
+    expect(results.at(-1)).toBe("pop");
+    expect(s.flowers).toBe(1);
+    expect(s.drops.some((d) => d.id === drop.id)).toBe(false);
+    expect(s.score).toBeGreaterThan(0);
   });
-  it("fills the ship when every container is solved", () => {
-    const rng = mulberry32(4);
-    const s = createCrane(rng);
-    const seen: string[] = [];
-    for (let i = 0; i < 60 * 60 && s.outcome === "loading"; i++) {
-      answerCrane(s, s.problem.options.indexOf(s.problem.answer));
-      seen.push(...stepCrane(s, DT, rng));
+  it("makes the drops lurch down when a wrong number is typed", () => {
+    const rng = mulberry32(5);
+    const s = createRain(rng);
+    const drop = s.drops[0]!;
+    const wrong = String(drop.answer).startsWith("9") ? "8" : "9";
+    expect(typeRain(s, wrong)).toBe("wrong");
+    expect(drop.fall).toBeCloseTo(RAIN.LURCH);
+    expect(s.typed).toBe("");
+    expect(s.flowers).toBe(0);
+  });
+  it("cracks a pot for each unsolved drop and ends on the third", () => {
+    const rng = mulberry32(8);
+    const s = createRain(rng);
+    let cracks = 0;
+    for (let i = 0; i < 60 * 80 && s.outcome === "raining"; i++)
+      cracks += stepRain(s, DT, rng).filter((e) => e === "crack").length;
+    expect(cracks).toBe(RAIN.POTS);
+    expect(s.outcome).toBe("cracked");
+    expect(s.pots).toBe(0);
+  });
+  it("brings the garden into bloom when every flower has grown", () => {
+    const rng = mulberry32(9);
+    const s = createRain(rng);
+    for (let i = 0; i < 60 * 75 && s.outcome === "raining"; i++) {
+      const drop = s.drops[0];
+      if (drop) for (const d of String(drop.answer)) typeRain(s, d);
+      stepRain(s, DT, rng);
     }
-    expect(s.outcome).toBe("full");
-    expect(s.loaded).toBe(CRANE.SLOTS);
-    expect(seen.filter((e) => e === "loaded")).toHaveLength(CRANE.SLOTS);
-    expect(s.score).toBeGreaterThan(CRANE.SLOTS * CRANE.POINTS + CRANE.FULL_BONUS);
+    expect(s.outcome).toBe("bloom");
+    expect(s.flowers).toBe(RAIN.FLOWERS);
+    expect(s.pots).toBe(RAIN.POTS);
   });
-  it("lets the ship sail part-loaded when the tide runs out", () => {
-    const rng = mulberry32(4);
-    const s = createCrane(rng);
-    while (s.outcome === "loading") stepCrane(s, DT, rng);
-    expect(s.outcome).toBe("part");
-    expect(s.loaded).toBe(0);
+  it("never has two drops with the same answer in the sky", () => {
+    const rng = mulberry32(21);
+    const s = createRain(rng);
+    for (let i = 0; i < 60 * 20 && s.outcome === "raining"; i++) {
+      stepRain(s, DT, rng);
+      expect(new Set(s.drops.map((d) => d.answer)).size).toBe(s.drops.length);
+      if (s.drops.length > 3) for (const d of String(s.drops[0]!.answer)) typeRain(s, d);
+    }
   });
 });
-describe("Chameleon Crossing", () => {
-  it("always has exactly one pad matching the target under the rule shown", () => {
-    const rng = mulberry32(21);
-    for (const rule of ["ink", "word"] as const)
-      for (let level = 1; level <= 5; level++)
+describe("Tram Junction", () => {
+  it("bumps trams from crossing lines and takes one of three chances", () => {
+    const s = createTram();
+    s.trams.push(
+      { id: 1, from: 0, d: 3, route: 1, through: false },
+      { id: 2, from: 1, d: 3, route: 2, through: false },
+    );
+    s.spawnIn = 99;
+    const events: string[] = [];
+    for (let i = 0; i < 120; i++) events.push(...stepTram(s, DT, () => 0.5));
+    expect(events).toContain("bump");
+    expect(s.chances).toBe(TRAM.CHANCES - 1);
+    expect(s.trams).toHaveLength(0);
+    expect(s.through).toBe(0);
+  });
+  it("holds a tram at a shut gate and lets the other line through safely", () => {
+    const s = createTram();
+    s.trams.push(
+      { id: 1, from: 0, d: 4, route: 1, through: false },
+      { id: 2, from: 1, d: 4, route: 2, through: false },
+    );
+    s.spawnIn = 99;
+    expect(toggleGate(s, 1)).toBe("shut");
+    for (let i = 0; i < 180; i++) stepTram(s, DT, () => 0.5);
+    expect(s.through).toBe(1);
+    expect(s.chances).toBe(TRAM.CHANCES);
+    expect(s.trams.find((t) => t.id === 2)?.d).toBe(TRAM.STOP);
+    expect(toggleGate(s, 1)).toBe("open");
+    for (let i = 0; i < 180; i++) stepTram(s, DT, () => 0.5);
+    expect(s.through).toBe(2);
+  });
+  it("lets trams facing each other on one line pass without a bump", () => {
+    const s = createTram();
+    s.trams.push(
+      { id: 1, from: 0, d: 3, route: 1, through: false },
+      { id: 2, from: 2, d: 3, route: 2, through: false },
+    );
+    s.spawnIn = 99;
+    for (let i = 0; i < 240; i++) stepTram(s, DT, () => 0.5);
+    expect(s.through).toBe(2);
+    expect(s.chances).toBe(TRAM.CHANCES);
+  });
+  it("queues trams behind one waiting at a gate", () => {
+    const s = createTram();
+    toggleGate(s, 0);
+    s.trams.push(
+      { id: 1, from: 0, d: 5, route: 1, through: false },
+      { id: 2, from: 0, d: 8, route: 2, through: false },
+    );
+    s.spawnIn = 99;
+    for (let i = 0; i < 300; i++) stepTram(s, DT, () => 0.5);
+    expect(s.trams.map((t) => t.d)).toEqual([TRAM.STOP, TRAM.STOP + TRAM.GAP]);
+  });
+  it("clears the junction when a careful controller alternates the two lines", () => {
+    const rng = mulberry32(4);
+    const s = createTram();
+    for (let i = 0; i < 60 * TRAM.DURATION && s.outcome === "running"; i++) {
+      // Open one line at a time, and only switch once the crossing is empty.
+      const busy = s.trams.filter((t) => t.d < TRAM.STOP && t.d > -TRAM.BOX - 0.2);
+      const want = busy[0] ? busy[0].from % 2 : Math.floor(i / 150) % 2;
+      for (let a = 0; a < 4; a++) if (s.gates[a] !== (a % 2 === want)) toggleGate(s, a);
+      stepTram(s, DT, rng);
+    }
+    expect(s.outcome).toBe("cleared");
+    expect(s.chances).toBe(TRAM.CHANCES);
+    expect(s.through).toBeGreaterThanOrEqual(TRAM.GOAL);
+  });
+  it("loses chances when the gates are left open", () => {
+    const rng = mulberry32(4);
+    const s = createTram();
+    for (let i = 0; i < 60 * TRAM.DURATION && s.outcome === "running"; i++) stepTram(s, DT, rng);
+    expect(s.chances).toBeLessThan(TRAM.CHANCES);
+  });
+});
+describe("Lantern Bridge", () => {
+  it("has exactly one lantern matching the rule in every row", () => {
+    const rng = mulberry32(2);
+    for (let level = 1; level <= 5; level++)
+      for (const rule of ["ink", "word"] as const)
         for (let i = 0; i < 200; i++) {
           const row = makeRow(rule, level, rng);
-          const matching = row.pads.filter((p) => p[rule] === row.target);
+          const matching = row.lamps.filter((l) => l[rule] === row.target);
           expect(matching).toHaveLength(1);
-          expect(row.pads[row.answer]?.[rule]).toBe(row.target);
+          expect(row.lamps[row.answer]).toBe(matching[0]);
         }
   });
-  it("changes which pad is right when the rule flips", () => {
-    const rng = mulberry32(8);
-    const s = createChameleon(rng);
-    expect(s.row.rule).toBe("ink");
-    let flipped = false;
-    for (let i = 0; i < 30 * 60 && !flipped; i++) {
-      flipped = answerChameleon(s, s.row.answer, rng) === "flip";
-      stepChameleon(s, DT);
+  it("flips the rule after the set number of right lanterns", () => {
+    const rng = mulberry32(12);
+    const s = createLantern(rng);
+    const most = flipEvery(s.difficulty.level);
+    const results: (string | null)[] = [];
+    while (!results.includes("flip") && results.length < most) {
+      results.push(answerLantern(s, s.row.answer, rng));
+      for (let f = 0; f < 60; f++) stepLantern(s, DT);
     }
-    expect(flipped).toBe(true);
+    expect(results.at(-1)).toBe("flip");
+    expect(results.slice(0, -1).every((r) => r === "hang")).toBe(true);
     expect(s.row.rule).toBe("word");
-    expect(s.row.pads[s.row.answer]?.word).toBe(s.row.target);
-    expect(s.row.pads[s.row.answer]?.ink).not.toBe(s.row.target);
-    expect(flipEvery(5)).toBeLessThan(flipEvery(2));
   });
-  it("reaches the far bank after the last right hop", () => {
-    const rng = mulberry32(8);
-    const s = createChameleon(rng);
-    while (s.outcome === "crossing") {
-      answerChameleon(s, s.row.answer, rng);
-      stepChameleon(s, DT);
+  it("drops a wrong lantern and takes time off the clock", () => {
+    const rng = mulberry32(12);
+    const s = createLantern(rng);
+    expect(answerLantern(s, (s.row.answer + 1) % 4, rng)).toBe("drop");
+    expect(s.left).toBe(LANTERN.DURATION - LANTERN.PENALTY);
+    expect(s.hung).toBe(0);
+  });
+  it("lights the bridge once every lantern is hung", () => {
+    const rng = mulberry32(12);
+    const s = createLantern(rng);
+    while (s.outcome === "hanging") {
+      if (s.busy <= 0) answerLantern(s, s.row.answer, rng);
+      stepLantern(s, DT);
     }
-    expect(s.outcome).toBe("across");
-    expect(s.hops).toBe(CHAMELEON.HOPS);
-  });
-  it("costs time and no progress on a wrong pad", () => {
-    const rng = mulberry32(8);
-    const s = createChameleon(rng);
-    expect(answerChameleon(s, (s.row.answer + 1) % 4, rng)).toBe("sink");
-    expect(s.hops).toBe(0);
-    expect(s.left).toBe(CHAMELEON.DURATION - CHAMELEON.PENALTY);
+    expect(s.outcome).toBe("lit");
+    expect(s.hung).toBe(LANTERN.LANTERNS);
   });
 });
-describe("Parcel Packing", () => {
-  it("turns every block through 24 or fewer positions and back to where it started", () => {
-    for (const piece of Object.values(PIECES)) {
-      expect(orientations(piece).length).toBeLessThanOrEqual(24);
-      expect(fits(turnY(turnY(turnY(turnY(piece)))), piece)).toBe(true);
-      expect(fits(turnX(turnX(piece, 1), -1), piece)).toBe(true);
-      expect(gapOrientations(piece).length).toBeGreaterThan(0);
-    }
+/** Find the slots of a matching pair on the board. */
+function pair(s: MatchState) {
+  const left = s.columns[0].findIndex((t) => t?.state === "idle");
+  const word = s.columns[0][left]?.word ?? -1;
+  return { left, right: s.columns[1].findIndex((t) => t?.word === word), word };
+}
+describe("Word Match", () => {
+  it("shows every word on the board with its meaning in the other column", () => {
+    const s = createMatch(words, mulberry32(1));
+    const left = s.columns[0].map((t) => t!.word).sort();
+    const right = s.columns[1].map((t) => t!.word).sort();
+    expect(left).toEqual(right);
+    expect(new Set(left).size).toBe(MATCH.ROWS);
   });
-  it("gives exactly one block that fits the gap; the decoys never do", () => {
-    const rng = mulberry32(31);
-    for (let level = 1; level <= 5; level++)
-      for (let i = 0; i < 150; i++) {
-        const p = makePuzzle(level, rng);
-        expect(p.blocks).toHaveLength(3);
-        expect(p.blocks.map((b) => fitsSomehow(b, p.gap))).toEqual(
-          [0, 1, 2].map((n) => n === p.answer),
-        );
-        expect(p.blocks.some((b) => fits(b, p.gap))).toBe(false);
-      }
+  it("clears a right pair, scores it and brings in a word that was not on the board", () => {
+    const rng = mulberry32(1);
+    const s = createMatch(words, rng);
+    const before = s.columns[0].map((t) => t!.word);
+    const p = pair(s);
+    expect(tapMatch(s, 0, p.left)).toBe("select");
+    expect(tapMatch(s, 1, p.right)).toBe("match");
+    expect(s.pairs).toBe(1);
+    expect(s.score).toBe(MATCH.POINTS);
+    for (let i = 0; i < 60; i++) stepMatch(s, DT, rng);
+    const now = s.columns[0][p.left]!.word;
+    expect(before).not.toContain(now);
+    expect(s.columns[1][p.right]!.word).toBe(now);
   });
-  /** Turn the chosen block until it matches the gap, as a player would. */
-  function solve(s: PackingState) {
-    selectBlock(s, s.puzzle.answer);
-    const want = s.puzzle.gap;
-    const queue: { shape: (typeof s.puzzle.blocks)[number]; path: ("x" | "y")[] }[] = [
-      { shape: s.puzzle.blocks[s.puzzle.answer] ?? [], path: [] },
-    ];
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      if (fits(next.shape, want)) {
-        s.puzzle.blocks[s.puzzle.answer] = next.shape;
-        return;
-      }
-      if (next.path.length > 5) continue;
-      queue.push(
-        { shape: turnX(next.shape), path: [...next.path, "x"] },
-        { shape: turnY(next.shape), path: [...next.path, "y"] },
-      );
-    }
-  }
-  it("lifts the drone off once every layer is packed", () => {
-    const rng = mulberry32(6);
-    const s = createPacking(rng);
-    while (s.outcome === "packing") {
-      if (s.busy <= 0) {
-        solve(s);
-        expect(placeBlock(s)).toBe("fit");
-      }
-      stepPacking(s, DT, rng);
-    }
-    expect(s.outcome).toBe("lifted");
-    expect(s.layers).toBe(PACKING.LAYERS);
+  it("breaks the combo and costs time for a wrong pair", () => {
+    const rng = mulberry32(1);
+    const s = createMatch(words, rng);
+    const p = pair(s);
+    tapMatch(s, 0, p.left);
+    tapMatch(s, 1, p.right);
+    for (let i = 0; i < 60; i++) stepMatch(s, DT, rng);
+    const q = pair(s);
+    const wrong = s.columns[1].findIndex((t) => t?.word !== q.word);
+    const left = s.left;
+    tapMatch(s, 0, q.left);
+    expect(tapMatch(s, 1, wrong)).toBe("miss");
+    expect(s.combo).toBe(0);
+    expect(s.left).toBe(left - MATCH.PENALTY);
+    expect(recap(s).review).toBe(words[q.word]!.word);
   });
-  it("ends the layer and costs time when the moves run out", () => {
-    const rng = mulberry32(6);
-    const s = createPacking(rng);
-    const first = s.puzzle;
-    selectBlock(s, (s.puzzle.answer + 1) % 3);
-    const results: (string | null)[] = [];
-    for (let i = 0; i < first.moves; i++) {
-      results.push(placeBlock(s));
-      for (let f = 0; f < 60; f++) stepPacking(s, DT, rng);
-      if (s.puzzle === first) selectBlock(s, (s.puzzle.answer + 1) % 3);
+  it("raises the multiplier every three pairs in a row, up to four times", () => {
+    expect([1, 3, 4, 6, 7, 10, 40].map(multiplier)).toEqual([1, 1, 2, 2, 3, 4, 4]);
+  });
+  it("finishes a staircase sprint when the goal number of pairs is cleared", () => {
+    const rng = mulberry32(1);
+    const s = createMatch(words, rng, 10);
+    while (s.outcome === "matching") {
+      const p = pair(s);
+      if (p.left >= 0 && p.right >= 0 && s.columns[1][p.right]?.state === "idle") {
+        tapMatch(s, 0, p.left);
+        tapMatch(s, 1, p.right);
+      }
+      stepMatch(s, DT, rng);
     }
-    expect(results.at(-1)).toBe("spill");
-    expect(results.slice(0, -1).every((r) => r === "bounce")).toBe(true);
-    expect(s.puzzle).not.toBe(first);
-    expect(s.layers).toBe(0);
-    expect(s.left).toBeLessThan(PACKING.DURATION - PACKING.PENALTY);
+    expect(s.outcome).toBe("cleared");
+    expect(s.pairs).toBe(10);
+    expect(recap(s).practised).toBe(words.length);
+    expect(recap(s).accuracy).toBe(100);
+  });
+  it("ends when the clock runs out in the games hall", () => {
+    const rng = mulberry32(1);
+    const s = createMatch(words, rng);
+    for (let i = 0; i < 60 * 61; i++) stepMatch(s, DT, rng);
+    expect(s.outcome).toBe("time");
   });
 });
 describe("games hall", () => {
-  it("lists the two word games and the three Phase 1 missions, and nothing else", () => {
-    expect(GAMES.map((g) => g.id)).toEqual(["runner", "glide", "crane", "packing", "chameleon"]);
-    expect(MISSION_GAMES).toEqual(["crane", "packing", "chameleon"]);
+  it("lists the three word games and the three sky missions, and nothing else", () => {
+    expect(GAMES.map((g) => g.id)).toEqual(["runner", "glide", "match", "rain", "tram", "lantern"]);
+    expect(MISSION_GAMES).toEqual(["rain", "tram", "lantern"]);
   });
 });
 describe("mission rewards", () => {
-  it("counts the three mission games toward the goal and streak, but not the two word games", async () => {
+  it("counts the mission games toward the goal and streak, but not the word games", async () => {
     const { isMission, MISSION_MINUTES } = await import("@/lib/quest-rules");
-    expect(["crane", "packing", "chameleon"].every(isMission)).toBe(true);
-    expect(["runner", "glide"].some(isMission)).toBe(false);
+    expect(["rain", "tram", "lantern"].every(isMission)).toBe(true);
+    expect(["runner", "glide", "match"].some(isMission)).toBe(false);
     expect(MISSION_MINUTES).toBeGreaterThan(0);
   });
 });

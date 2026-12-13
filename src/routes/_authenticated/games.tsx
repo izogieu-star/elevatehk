@@ -8,11 +8,13 @@ import {
   Bird,
   ChevronLeft,
   ChevronRight,
-  Container,
+  CloudRain,
   Gem,
-  Package,
-  Palette,
+  Lamp,
+  Layers,
+  Lock,
   Pause,
+  TramFront,
   Play,
 } from "lucide-react";
 import { accountOptions, contentOptions, statsOf } from "@/lib/quest-queries";
@@ -30,13 +32,23 @@ import {
   useDebugHook,
   useGameSave,
 } from "@/components/quest/game-frame";
-import CraneGame from "@/components/quest/games/crane";
-import ChameleonGame from "@/components/quest/games/chameleon";
-import PackingGame from "@/components/quest/games/packing";
+import RainGame from "@/components/quest/games/rain";
+import TramGame from "@/components/quest/games/tram";
+import LanternGame from "@/components/quest/games/lantern";
+import MatchGame from "@/components/quest/games/match";
+import { climbPosition, wordsFound } from "@/lib/quest-path";
+import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
 const RunnerScene = lazy(() => import("@/game/scene/runner-scene"));
 const GlideScene = lazy(() => import("@/game/scene/glide-scene"));
-const ART = { runner: Gem, glide: Bird, crane: Container, packing: Package, chameleon: Palette };
+const ART = {
+  runner: Gem,
+  glide: Bird,
+  match: Layers,
+  rain: CloudRain,
+  tram: TramFront,
+  lantern: Lamp,
+};
 export const Route = createFileRoute("/_authenticated/games")({
   validateSearch: z.object({ game: z.string().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -54,7 +66,12 @@ function Games() {
   const { data: content } = useSuspenseQuery(contentOptions());
   const stats = statsOf(account);
   const { game } = Route.useSearch();
-  const selected: GameId | null = GAMES.find((g) => g.id === game)?.id ?? null;
+  // Word games only use words the learner has already uncovered on the staircase.
+  const words = content.words.slice(0, wordsFound(climbPosition(account.steps)));
+  const wordsReady = words.length >= MATCH.MIN_WORDS;
+  const chosen = GAMES.find((g) => g.id === game);
+  const selected: GameId | null =
+    chosen && (chosen.kind === "mission" || wordsReady) ? chosen.id : null;
   return (
     <Shell active="Games" signedIn xp={stats.xp} streak={stats.streak}>
       {selected ? (
@@ -64,15 +81,17 @@ function Games() {
             All games
           </Link>
           {selected === "runner" ? (
-            <RunnerGame words={content.words} />
+            <RunnerGame words={words} />
           ) : selected === "glide" ? (
-            <GlideGame words={content.words} />
-          ) : selected === "crane" ? (
-            <CraneGame />
-          ) : selected === "packing" ? (
-            <PackingGame />
+            <GlideGame words={words} />
+          ) : selected === "match" ? (
+            <MatchGame words={words} />
+          ) : selected === "rain" ? (
+            <RainGame />
+          ) : selected === "tram" ? (
+            <TramGame />
           ) : (
-            <ChameleonGame />
+            <LanternGame />
           )}
         </div>
       ) : (
@@ -106,9 +125,15 @@ function Games() {
                           : "")
                       : "Not played yet"}
                   </p>
-                  <Link className="primary-button" to="/games" search={{ game: g.id }}>
-                    Play {g.title} <ArrowRight size={17} />
-                  </Link>
+                  {g.kind === "word" && !wordsReady ? (
+                    <Link className="secondary-button" to="/learn">
+                      <Lock size={15} /> Uncover {MATCH.MIN_WORDS} words on the staircase to play
+                    </Link>
+                  ) : (
+                    <Link className="primary-button" to="/games" search={{ game: g.id }}>
+                      Play {g.title} <ArrowRight size={17} />
+                    </Link>
+                  )}
                 </div>
               );
             })}

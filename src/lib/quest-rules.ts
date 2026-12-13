@@ -9,7 +9,7 @@ export const INTERESTS = [
   "Art",
   "Travel",
 ] as const;
-export const REWARDS = { vocabulary: 20, review: 10, writing: 30, revision: 15, game: 5 } as const;
+export const REWARDS = { vocabulary: 20, review: 10, writing: 50, revision: 15, game: 5 } as const;
 export function hkDay(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Hong_Kong",
@@ -57,7 +57,77 @@ export function memoryScore(correct: number) {
 /** Finished mission games count as a little study time toward the daily goal. */
 export const MISSION_MINUTES = 2;
 const MISSIONS: readonly string[] = MISSION_GAMES;
-/** Mission games keep the streak and feed the daily goal; the two word games do not. */
+/** Mission games keep the streak and feed the daily goal; the word games do not. */
 export function isMission(game: string) {
   return MISSIONS.includes(game);
+}
+/** Leaderboard names are made up from these lists, so no learner ever types or shows a real name. */
+const NAME_FIRST = [
+  "Swift",
+  "Bright",
+  "Calm",
+  "Bold",
+  "Lucky",
+  "Misty",
+  "Sunny",
+  "Quiet",
+  "Brave",
+  "Clever",
+  "Golden",
+  "Silver",
+  "Jade",
+  "Amber",
+  "Cosmic",
+  "Breezy",
+  "Nimble",
+  "Mellow",
+  "Rapid",
+  "Starry",
+] as const;
+const NAME_SECOND = [
+  "Kite",
+  "Lantern",
+  "Tram",
+  "Ferry",
+  "Comet",
+  "Sparrow",
+  "Heron",
+  "Cloud",
+  "Pebble",
+  "Bamboo",
+  "Orchid",
+  "Dragon",
+  "Tiger",
+  "Panda",
+  "Falcon",
+  "Koi",
+  "Otter",
+  "Summit",
+  "Harbour",
+  "Meteor",
+] as const;
+export function makeNickname(rng: () => number = Math.random) {
+  const pick = (list: readonly string[]) => list[Math.floor(rng() * list.length)] ?? list[0]!;
+  return `${pick(NAME_FIRST)} ${pick(NAME_SECOND)} ${10 + Math.floor(rng() * 90)}`;
+}
+export function makeGroupName(rng: () => number = Math.random) {
+  const pick = (list: readonly string[]) => list[Math.floor(rng() * list.length)] ?? list[0]!;
+  return `Team ${pick(NAME_FIRST)} ${pick(NAME_SECOND)}`;
+}
+/** Six characters that are easy to read aloud: no 0, 1, I or O. */
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export function makeGroupCode(rng: () => number = Math.random) {
+  return Array.from(
+    { length: 6 },
+    () => CODE_LETTERS[Math.floor(rng() * CODE_LETTERS.length)] ?? "A",
+  ).join("");
+}
+export const cleanGroupCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const GROUP_LIMITS = { PER_LEARNER: 5, MEMBERS: 50 } as const;
+/** How well a word is known, from its review stage (0 to 4). */
+export function mastery(stage: number, correct: boolean) {
+  if (!correct && stage === 0) return { level: 1, label: "Shaky" } as const;
+  if (stage <= 1) return { level: 2, label: "Growing" } as const;
+  if (stage <= 3) return { level: 3, label: "Strong" } as const;
+  return { level: 4, label: "Mastered" } as const;
 }

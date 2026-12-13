@@ -1,13 +1,7 @@
 import { lazy, useCallback } from "react";
-import { Palette } from "lucide-react";
+import { Lamp } from "lucide-react";
 import { feedback } from "@/lib/feedback";
-import {
-  answerChameleon,
-  createChameleon,
-  stepChameleon,
-  CHAMELEON,
-  COLOURS,
-} from "@/game/sim/chameleon";
+import { answerLantern, createLantern, stepLantern, LANTERN, COLOURS } from "@/game/sim/lantern";
 import { patternUrl } from "@/game/scene/patterns";
 import {
   Intro,
@@ -16,34 +10,34 @@ import {
   useKeys,
   useMission,
 } from "@/components/quest/game-frame";
-const ChameleonScene = lazy(() => import("@/game/scene/chameleon-scene"));
-export default function ChameleonGame() {
-  const m = useMission("chameleon", {
-    create: createChameleon,
-    advance: (s, dt) => stepChameleon(s, dt),
+const LanternScene = lazy(() => import("@/game/scene/lantern-scene"));
+export default function LanternGame() {
+  const m = useMission("lantern", {
+    create: createLantern,
+    advance: (s, dt) => stepLantern(s, dt),
     result: (s) => ({
-      over: s.outcome !== "crossing",
-      won: s.outcome === "across",
+      over: s.outcome !== "hanging",
+      won: s.outcome === "lit",
       score: s.score,
       stage: s.difficulty.top,
       bestRun: s.difficulty.bestRun,
     }),
     view: (s) => ({
-      seconds: Math.ceil(s?.left ?? CHAMELEON.DURATION),
-      hops: s?.hops ?? 0,
+      seconds: Math.ceil(s?.left ?? LANTERN.DURATION),
+      hung: s?.hung ?? 0,
       score: s?.score ?? 0,
       rule: s?.row.rule ?? "ink",
       target: s?.row.target ?? 0,
-      pads: s?.row.pads ?? [],
+      lamps: s?.row.lamps ?? [],
       flips: s?.flips ?? 0,
     }),
   });
   const { act, sim } = m;
   const pick = useCallback(
     (choice: number) => {
-      const result = act((s, rng) => answerChameleon(s, choice, rng));
+      const result = act((s, rng) => answerLantern(s, choice, rng));
       if (!result) return;
-      feedback(result === "sink" ? "splash" : "hop");
+      feedback(result === "drop" ? "wrong" : "lift");
       if (result === "flip") feedback("step");
     },
     [act],
@@ -62,20 +56,20 @@ export default function ChameleonGame() {
   if (m.phase === "intro")
     return (
       <Intro
-        icon={<Palette size={40} />}
-        title="Chameleon Crossing"
+        icon={<Lamp size={40} />}
+        title="Lantern Bridge"
         onStart={m.start}
-        seconds={CHAMELEON.DURATION}
+        seconds={LANTERN.DURATION}
       >
         <p>
-          <b>Mission:</b> get the chameleon across the river.
+          <b>Mission:</b> hang {LANTERN.LANTERNS} lanterns to light the bridge for the parade.
         </p>
         <p>
-          Each lily pad shows a colour word printed in an ink that may not match. Follow the sign:
-          first match the <b>ink</b>, then, when the sign flips, match the <b>word</b>. A wrong pad
-          sinks and costs {CHAMELEON.PENALTY} seconds.
+          Each lantern shows a colour word painted in a colour that may not match. Follow the sign:
+          first hang by the <b>colour</b>, then, when the sign flips, hang by the <b>word</b>. A
+          wrong lantern slips into the gorge and costs {LANTERN.PENALTY} seconds.
         </p>
-        <div className="ink-key" aria-label="Each ink has its own pattern">
+        <div className="ink-key" aria-label="Each colour has its own pattern">
           {COLOURS.map((c, i) => (
             <span key={c.name}>
               <i className="swatch" style={{ backgroundImage: `url(${patternUrl(i)})` }} />
@@ -83,7 +77,7 @@ export default function ChameleonGame() {
             </span>
           ))}
         </div>
-        <p className="game-small">Tap a pad, or press 1 to 4.</p>
+        <p className="game-small">Tap a lantern, or press 1 to 4.</p>
       </Intro>
     );
   const { hud } = m;
@@ -93,42 +87,42 @@ export default function ChameleonGame() {
       m={m}
       status={`${hud.seconds}s left · Score ${hud.score}`}
       meters={[
-        { label: "Time left", value: (hud.seconds / CHAMELEON.DURATION) * 100 },
+        { label: "Time left", value: (hud.seconds / LANTERN.DURATION) * 100 },
         {
-          label: `Across the river ${hud.hops} of ${CHAMELEON.HOPS}`,
-          value: (hud.hops / CHAMELEON.HOPS) * 100,
+          label: `Lanterns lit ${hud.hung} of ${LANTERN.LANTERNS}`,
+          value: (hud.hung / LANTERN.LANTERNS) * 100,
           tone: "lift",
         },
       ]}
       prompt={
         <div className={`rule-sign ${hud.rule}`} key={`${hud.rule}${hud.flips}`} aria-live="polite">
-          <span className="tiny-tag">MATCH THE {hud.rule === "ink" ? "INK" : "WORD"}</span>
+          <span className="tiny-tag">HANG BY {hud.rule === "ink" ? "COLOUR" : "WORD"}</span>
           {hud.rule === "ink" ? (
             <b>
               <i className="swatch" style={{ backgroundImage: `url(${patternUrl(hud.target)})` }} />
-              {twin?.name.toLowerCase()} ink · {twin?.pattern}
+              {twin?.name.toLowerCase()} · {twin?.pattern}
             </b>
           ) : (
             <b>the word “{twin?.name}”</b>
           )}
         </div>
       }
-      scene={<ChameleonScene sim={m.sim} step={m.step} onPick={pick} onReady={m.markReady} />}
-      loading="Floating the lily pads…"
+      scene={<LanternScene sim={m.sim} step={m.step} onPick={pick} onReady={m.markReady} />}
+      loading="Stringing the rope…"
       ending={
         m.final?.won
-          ? { title: "Safely across.", note: "The chameleon reached the far bank." }
+          ? { title: "The bridge is lit.", note: "The parade can cross." }
           : {
-              title: "Resting midstream.",
-              note: `The chameleon made ${hud.hops} of ${CHAMELEON.HOPS} hops. Try again to reach the bank.`,
+              title: "Still a little dark.",
+              note: `${hud.hung} of ${LANTERN.LANTERNS} lanterns were hung. Try again to light the bridge.`,
             }
       }
     >
       <div className="sr-only">
-        {hud.pads.map((pad, i) => (
+        {hud.lamps.map((lamp, i) => (
           <button key={i} onClick={() => pick(i)}>
-            Pad {i + 1}: the word {COLOURS[pad.word]?.name} in{" "}
-            {COLOURS[pad.ink]?.name.toLowerCase()} {COLOURS[pad.ink]?.pattern} ink
+            Lantern {i + 1}: the word {COLOURS[lamp.word]?.name} painted in{" "}
+            {COLOURS[lamp.ink]?.name.toLowerCase()} with {COLOURS[lamp.ink]?.pattern}
           </button>
         ))}
       </div>

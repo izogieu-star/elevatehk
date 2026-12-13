@@ -47,8 +47,14 @@ use the editor.
 - Record staircase steps in `path_progress` from the server function that completes the activity, never from the browser, so steps cannot be claimed without finishing.
 - Development-only check hooks: `?climb=N` on a staircase screen previews N finished steps, and `window.__wq.sim(seconds)` / `window.__wq.state` fast-forward and read the running game.
 - List a game in `src/game/registry.ts` only once it is playable; the Games page, the server's accepted game names and the mission/word split all read that list, so no placeholder card can appear.
-- Build each mission game on `useMission` and `MissionLayout` in `src/components/quest/game-frame.tsx` with its screen in `src/components/quest/games`, so clock, pause, result screen and saving behave the same everywhere.
+- Build each mission game (and Word Match) on `useMission` and `MissionLayout` in `src/components/quest/game-frame.tsx` with its screen in `src/components/quest/games`, so clock, pause, result screen and saving behave the same everywhere.
 - Use `src/game/sim/difficulty.ts` for in-round difficulty in every mission game, so the step-up and ease-off rule is defined once.
 - Save mission rounds as activity kind `mission` (word games stay `game`): `learning_stats` counts every kind except `game` toward the streak, and `award_learning` caps both kinds together per day.
+- Define staircase stones only in `PATH_STEPS` (`src/lib/quest-path.ts`); a stone names its kind and its slice of the word set, and the server (`completeStep`, `saveGame` with `step`) accepts a stone only when `canPlay` allows it, so order and replays are enforced in one place.
+- Show or use only words up to `wordsFound(position)` anywhere in the interface (lists, quiz choices, word games), so words above the learner stay hidden.
+- Award a stone through `finishStep`: `vocabulary` the first time, `review` on a replay, keyed by stone id.
+- Keep writing off `PATH_STEPS`; it is a bonus and must never gate climbing or the streak.
+- Leaderboards read only through the `leaderboard` database function, which returns nicknames and scores and checks group membership; nicknames, group names and group codes are generated in `quest-rules.ts`, never typed by learners.
+- Create, join and leave groups only through the server functions after the eligibility check; the tables have read-only policies.
 - Update `game_progress` only through `record_game_progress` from `saveGame`, and only when the round's score row was newly inserted, so retries cannot count a mission twice.
 - `window.__wq.solve()` (development only) plays one right move in a mission game for browser checks.

@@ -15,7 +15,11 @@ export type Feedback =
   | "clunk"
   | "splash"
   | "hop"
-  | "click";
+  | "click"
+  | "pair"
+  | "pop"
+  | "crack"
+  | "bump";
 let on = true;
 let loaded = false;
 const listeners = new Set<() => void>();
@@ -116,6 +120,10 @@ const VIBRATION: Record<Feedback, number | number[]> = {
   splash: [50, 40, 30],
   hop: 18,
   click: 25,
+  pair: 22,
+  pop: 18,
+  crack: [60, 40, 60],
+  bump: [80, 50, 80],
 };
 export function feedback(kind: Feedback) {
   if (typeof window === "undefined" || !getSoundOn()) return;
@@ -132,5 +140,18 @@ export function feedback(kind: Feedback) {
   else if (kind === "splash") clip("fall", 0.55, 0.7);
   else if (kind === "hop") clip("jump", 0.55, 1.15);
   else if (kind === "click") clip("land", 0.7, 1.5);
+  else if (kind === "pair") clip("coin", 0.75, 1.3);
+  else if (kind === "pop") clip("coin", 0.6, 1.5);
+  else if (kind === "crack") clip("land", 0.9, 0.55);
+  else if (kind === "bump") clip("fall", 0.7, 0.6);
   else [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.11, 0.5, 0.2));
+}
+/** Say an English word aloud with the device's own voice. Silent when sound is muted. */
+export function speak(text: string) {
+  if (typeof window === "undefined" || !getSoundOn() || !("speechSynthesis" in window)) return;
+  const line = new SpeechSynthesisUtterance(text);
+  line.lang = "en-GB";
+  line.rate = 0.9;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(line);
 }

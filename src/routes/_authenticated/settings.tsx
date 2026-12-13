@@ -3,7 +3,7 @@ import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { accountOptions, statsOf } from "@/lib/quest-queries";
-import { savePreferences, deleteAccount } from "@/lib/quest.functions";
+import { savePreferences, deleteAccount, updateBoardProfile } from "@/lib/quest.functions";
 import { INTERESTS } from "@/lib/quest-rules";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
@@ -34,6 +34,15 @@ function Settings() {
       query.invalidateQueries({ queryKey: ["quest-account"] });
       setNotice("Your preferences are saved.");
     },
+  });
+  const board = useServerFn(updateBoardProfile);
+  const boardChange = useMutation({
+    mutationFn: board,
+    onSuccess: () =>
+      Promise.all([
+        query.invalidateQueries({ queryKey: ["quest-account"] }),
+        query.invalidateQueries({ queryKey: ["quest-board"] }),
+      ]),
   });
   const deletion = useMutation({
     mutationFn: remove,
@@ -106,6 +115,31 @@ function Settings() {
         >
           {mutation.isPending ? "Saving…" : "Save preferences"}
         </button>
+      </div>
+      <div className="panel settings-panel" style={{ marginTop: 25 }}>
+        <h2>Your league name</h2>
+        <p style={{ marginTop: 13 }}>
+          On leaderboards you appear as <b>{p.nickname ?? "a new climber"}</b>. Names are made up
+          for you, so nobody sees your real name. Groups you join always show you to their members.
+        </p>
+        <div className="choice-row">
+          <button
+            className="choice"
+            disabled={boardChange.isPending}
+            onClick={() => boardChange.mutate({ data: { reroll: true } })}
+          >
+            Give me a different name
+          </button>
+          <button
+            className={`choice ${p.show_on_boards ? "active" : ""}`}
+            aria-pressed={p.show_on_boards}
+            disabled={boardChange.isPending}
+            onClick={() => boardChange.mutate({ data: { show: !p.show_on_boards } })}
+          >
+            {p.show_on_boards ? "Shown on the everyone board" : "Hidden from the everyone board"}
+          </button>
+        </div>
+        <ErrorNotice error={boardChange.error} />
       </div>
       <div className="panel settings-panel" style={{ marginTop: 25 }}>
         <h2>Sound and vibration</h2>

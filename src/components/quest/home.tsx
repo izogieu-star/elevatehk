@@ -11,9 +11,12 @@ import {
   Sparkles,
   Target,
   Trophy,
-  Gem,
-  Bird,
+  CloudRain,
+  TramFront,
   ChevronRight,
+  Circle,
+  CircleCheck,
+  Users,
   ShieldCheck,
 } from "lucide-react";
 import questImage from "@/assets/quest.png.asset.json";
@@ -23,6 +26,7 @@ import { ClimbPanel } from "./climb";
 import type { Account } from "@/lib/quest-queries";
 import { statsOf } from "@/lib/quest-queries";
 import { hkDay } from "@/lib/quest-rules";
+import { SECTION_WORDS, climbPosition, wordsFound } from "@/lib/quest-path";
 export function Home({ account }: { account?: Account }) {
   const session = useQuestSession();
   const stats = statsOf(account);
@@ -30,6 +34,15 @@ export function Home({ account }: { account?: Account }) {
   const days = ["M", "T", "W", "T", "F", "S", "S"];
   const signed = !!account;
   const due = account?.reviews.filter((r) => r.due_date <= hkDay()).length ?? 0;
+  const found = wordsFound(climbPosition(account?.steps ?? []));
+  const quests = [
+    {
+      label: "Climb or replay one stone",
+      done: stats.todayKinds.some((k) => k === "vocabulary" || k === "review"),
+    },
+    { label: "Finish one sky mission", done: stats.todayKinds.includes("mission") },
+    { label: "Play one word game", done: stats.todayKinds.includes("game") },
+  ];
   if (!account && session.userId)
     return (
       <Shell signedIn>
@@ -127,15 +140,15 @@ export function Home({ account }: { account?: Account }) {
                   <ArrowUpRight size={17} />
                 </div>
                 <h3>Our digital world</h3>
-                <p>Big ideas start with the right words.</p>
+                <p>Hidden words, uncovered a few at a time as you climb.</p>
                 <div className="lesson-bottom">
                   <span>
-                    12 words <span>·</span> 5 min
+                    {found} of {SECTION_WORDS} found <span>·</span> 2 min a stone
                   </span>
                   <span className="reward">+20 XP</span>
                 </div>
                 <div className="card-progress">
-                  <span style={{ width: `${(stats.learnedWords / 12) * 100}%` }} />
+                  <span style={{ width: `${(found / SECTION_WORDS) * 100}%` }} />
                 </div>
               </Link>
               <Link to="/writing" className="lesson-card">
@@ -143,16 +156,16 @@ export function Home({ account }: { account?: Account }) {
                   <span className="activity-icon peach">
                     <PencilLine size={23} />
                   </span>
-                  <span className="tiny-tag">WRITING STUDIO</span>
+                  <span className="tiny-tag">BONUS QUEST · OPTIONAL</span>
                   <ArrowUpRight size={17} />
                 </div>
                 <h3>A little less screen time</h3>
-                <p>An email. Your ideas. A clearer voice.</p>
+                <p>Only when you feel like it. Never needed for your streak.</p>
                 <div className="lesson-bottom">
                   <span>
                     HKDSE-style <span>·</span> 7 min
                   </span>
-                  <span className="reward">+30 XP</span>
+                  <span className="reward">+50 XP</span>
                 </div>
                 <div className="writing-card-note">
                   <Sparkles size={12} /> Encouraging feedback, powered by AI
@@ -186,30 +199,30 @@ export function Home({ account }: { account?: Account }) {
               </Link>
             </div>
             <div className="game-grid">
-              <Link to="/games" search={{ game: "runner" }} className="mini-game">
+              <Link to="/games" search={{ game: "rain" }} className="mini-game">
                 <span className="game-art runner" aria-hidden="true">
-                  <Gem size={34} />
+                  <CloudRain size={34} />
                 </span>
                 <div>
-                  <span className="tiny-tag">RUN. CHOOSE. COLLECT.</span>
-                  <h3>Word Gem Runner</h3>
+                  <span className="tiny-tag">SOLVE THE RAINDROPS.</span>
+                  <h3>Rain Garden</h3>
                   <p>
-                    60 seconds <span>·</span> +5 XP
+                    75 seconds <span>·</span> +5 XP
                   </p>
                 </div>
                 <span className="game-arrow">
                   <ArrowUpRight size={18} />
                 </span>
               </Link>
-              <Link to="/games" search={{ game: "glide" }} className="mini-game number">
+              <Link to="/games" search={{ game: "tram" }} className="mini-game number">
                 <span className="game-art glide" aria-hidden="true">
-                  <Bird size={34} />
+                  <TramFront size={34} />
                 </span>
                 <div>
-                  <span className="tiny-tag">RIGHT WORDS GIVE LIFT.</span>
-                  <h3>Skyward Glide</h3>
+                  <span className="tiny-tag">KEEP THE TRAMS APART.</span>
+                  <h3>Tram Junction</h3>
                   <p>
-                    60 seconds <span>·</span> +5 XP
+                    80 seconds <span>·</span> +5 XP
                   </p>
                 </div>
                 <span className="game-arrow">
@@ -296,6 +309,27 @@ export function Home({ account }: { account?: Account }) {
               <span>ⓘ</span>
             </div>
           </section>
+          {signed && (
+            <section className="progress-card quest-card" aria-labelledby="quests-title">
+              <div className="section-row">
+                <h3 id="quests-title">Today’s three little quests</h3>
+                <Sparkles size={19} />
+              </div>
+              <ul>
+                {quests.map((q) => (
+                  <li key={q.label} className={q.done ? "done" : ""}>
+                    {q.done ? <CircleCheck size={17} /> : <Circle size={17} />}
+                    {q.label}
+                    <span className="sr-only">{q.done ? " (done)" : " (not done yet)"}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link to="/league" className="league-link">
+                <Users size={14} /> {stats.weekXp} XP this week · See the league{" "}
+                <ArrowRight size={12} />
+              </Link>
+            </section>
+          )}
           <section className="challenge-card">
             <div className="challenge-top">
               <span className="activity-icon yellow">

@@ -12,9 +12,51 @@ import {
   countWords,
   meaningfulRevision,
   isMission,
+  makeNickname,
+  makeGroupName,
+  makeGroupCode,
+  cleanGroupCode,
+  GROUP_LIMITS,
   MISSION_MINUTES,
 } from "./quest-rules";
 import { GAME_IDS } from "@/game/registry";
+import {
+  canPlay,
+  climbPosition,
+  stepWords,
+  MATCH_GOAL,
+  PATH_STEPS,
+  STEP_IDS,
+  type StepId,
+} from "./quest-path";
+import type { SupabaseClient } from "@supabase/supabase-js";
+type Db = SupabaseClient<Database>;
+/** Where the learner stands on the staircase, read with the privileged client after the caller is verified. */
+async function climbed(db: Db, userId: string) {
+  const { data, error } = await db.from("path_progress").select("step_id").eq("user_id", userId);
+  if (error) throw new Error("Your steps could not load.");
+  return climbPosition(data.map((s) => s.step_id));
+}
+/** Records a finished step and its reward: full XP the first time, review XP for a replay. */
+async function finishStep(db: Db, userId: string, step: StepId) {
+  const { data: rows, error } = await db
+    .from("path_progress")
+    .upsert(
+      { user_id: userId, step_id: step },
+      { onConflict: "user_id,step_id", ignoreDuplicates: true },
+    )
+    .select("step_id");
+  if (error) throw new Error("Your step could not save.");
+  const first = rows.length > 0;
+  const { data: xp, error: e } = await db.rpc("award_learning", {
+    p_user: userId,
+    p_kind: first ? "vocabulary" : "review",
+    p_key: step,
+    p_minutes: 3,
+  });
+  if (e) throw new Error("Reward could not save.");
+  return { first, xp: xp ?? 0 };
+}
 export const getContent = createServerFn({ method: "GET" }).handler(async () => {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   const db = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
@@ -44,6 +86,13 @@ export const getAccount = createServerFn({ method: "GET" })
       .eq("id", context.userId)
       .single();
     if (error) throw new Error("Your profile could not load.");
+    if (learningEligible(profile) && !profile.nickname) {
+      // Leaderboards show a made-up name only; it is given once, on the first visit.
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      const nickname = makeNickname();
+      const { error: e } = await db.from("profiles").update({ nickname }).eq("id", context.userId);
+      if (!e) profile.nickname = nickname;
+    }
     if (!learningEligible(profile))
       return {
         profile,
@@ -142,8 +191,6 @@ export const completeQuiz = createServerFn({ method: "POST" })
         .array(z.object({ wordId: z.string(), answer: z.string().max(500) }))
         .min(1)
         .max(36),
-      mode: z.enum(["meaning", "blank", "spelling"]),
-      review: z.boolean(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -162,24 +209,20 @@ export const completeQuiz = createServerFn({ method: "POST" })
       .select("*")
       .eq("user_id", context.userId);
     const due = (reviews ?? []).filter((r) => r.due_date <= hkDay());
-    if (data.review) {
-      if (!due.length || due.some((r) => !ids.has(r.word_id)))
-        throw new Error("Complete all due words to finish the review.");
-    } else if (words.some((w) => !ids.has(w.id)))
-      throw new Error("Complete the full set to finish this lesson.");
+    if (!due.length || due.some((r) => !ids.has(r.word_id)))
+      throw new Error("Complete all due words to finish the review.");
     let correct = 0;
     const results = [];
     for (const a of data.answers) {
       const w = words.find((w) => w.id === a.wordId);
       if (!w) throw new Error("Unknown word.");
-      const ok = matchesAnswer(a.answer, data.mode === "meaning" ? w.meaning : w.word);
+      const ok = matchesAnswer(a.answer, w.meaning);
       if (ok) correct++;
       results.push({ wordId: w.id, correct: ok });
     }
     // A wrong answer remains due sooner, even if it is corrected in the same round.
     for (const id of ids) {
-      const first = results.filter((r) => r.wordId === id);
-      const ok = first.every((r) => r.correct);
+      const ok = results.filter((r) => r.wordId === id).every((r) => r.correct);
       const old = reviews?.find((r) => r.word_id === id);
       const { error } = await db.from("word_reviews").upsert({
         user_id: context.userId,
@@ -188,24 +231,233 @@ export const completeQuiz = createServerFn({ method: "POST" })
       });
       if (error) throw new Error("Review could not save.");
     }
-    if (!data.review) {
-      // Finishing a full round climbs one stone on the staircase; repeats change nothing.
-      const { error: stepError } = await db
-        .from("path_progress")
-        .upsert(
-          { user_id: context.userId, step_id: `digital-world:${data.mode}` },
-          { onConflict: "user_id,step_id", ignoreDuplicates: true },
-        );
-      if (stepError) throw new Error("Your step could not save.");
-    }
     const { data: xp, error } = await db.rpc("award_learning", {
       p_user: context.userId,
-      p_kind: data.review ? "review" : "vocabulary",
+      p_kind: "review",
       p_key: "digital-world",
       p_minutes: 5,
     });
     if (error) throw new Error("Reward could not save.");
     return { correct, total: data.answers.length, xp: xp ?? 0 };
+  });
+/** Finishes a staircase step made of questions (new words, fill the gap, spelling). */
+export const completeStep = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      step: z.enum(STEP_IDS),
+      answers: z
+        .array(z.object({ wordId: z.string(), answer: z.string().max(500) }))
+        .min(1)
+        .max(36),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Complete onboarding and parent approval first.");
+    const index = PATH_STEPS.findIndex((s) => s.id === data.step);
+    const step = PATH_STEPS[index];
+    if (!step || step.kind === "match") throw new Error("This stone is played as a match sprint.");
+    // Stones are climbed in order: the next one, or any already passed.
+    if (!canPlay(index, await climbed(db, context.userId)))
+      throw new Error("Climb the stones below this one first.");
+    const { data: all } = await db
+      .from("words")
+      .select("*")
+      .eq("word_set_id", "digital-world")
+      .order("position");
+    if (!all) throw new Error("Lesson unavailable.");
+    const words = stepWords(index, all);
+    const ids = new Set(data.answers.map((a) => a.wordId));
+    if (words.some((w) => !ids.has(w.id)))
+      throw new Error("Answer every word to finish this stone.");
+    let correct = 0;
+    const results = [];
+    for (const a of data.answers) {
+      const w = words.find((w) => w.id === a.wordId);
+      if (!w) throw new Error("That word is not on this stone.");
+      const ok = matchesAnswer(a.answer, step.kind === "meet" ? w.meaning : w.word);
+      if (ok) correct++;
+      results.push({ wordId: w.id, correct: ok });
+    }
+    const { data: reviews } = await db
+      .from("word_reviews")
+      .select("*")
+      .eq("user_id", context.userId);
+    for (const id of ids) {
+      const ok = results.filter((r) => r.wordId === id).every((r) => r.correct);
+      const old = reviews?.find((r) => r.word_id === id);
+      const { error } = await db.from("word_reviews").upsert({
+        user_id: context.userId,
+        word_id: id,
+        ...nextReview(ok, old?.stage ?? 0, old?.last_reviewed ?? null, hkDay()),
+      });
+      if (error) throw new Error("Review could not save.");
+    }
+    const done = await finishStep(db, context.userId, step.id);
+    return { correct, total: data.answers.length, ...done };
+  });
+const BOARDS = ["xp", "climb", ...GAME_IDS] as const;
+export const getLeaderboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ board: z.enum(BOARDS), group: z.string().uuid().optional() }))
+  .handler(async ({ data, context }) => {
+    // The summary itself checks the learner is approved (and in the group) and returns nicknames only.
+    const { data: board, error } = await context.supabase.rpc("leaderboard", {
+      p_board: data.board,
+      ...(data.group ? { p_group: data.group } : {}),
+    });
+    if (error) throw new Error("The leaderboard could not load.");
+    const row = z.object({ name: z.string(), value: z.number(), place: z.number() }).passthrough();
+    const parsed = z
+      .object({
+        top: z.array(row.extend({ me: z.boolean() })),
+        me: row.nullable().optional(),
+        players: z.number(),
+      })
+      .safeParse(board);
+    if (!parsed.success) throw new Error("The leaderboard could not load.");
+    return {
+      top: parsed.data.top.map((r) => ({ name: r.name, value: r.value, place: r.place, me: r.me })),
+      me: parsed.data.me
+        ? { name: parsed.data.me.name, value: parsed.data.me.value, place: parsed.data.me.place }
+        : null,
+      players: parsed.data.players,
+    };
+  });
+/** Change the made-up leaderboard name for another made-up one, or hide from the boards. */
+export const updateBoardProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ reroll: z.boolean().default(false), show: z.boolean().optional() }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const change: { nickname?: string; show_on_boards?: boolean } = {};
+    if (data.reroll) change.nickname = makeNickname();
+    if (data.show !== undefined) change.show_on_boards = data.show;
+    if (!Object.keys(change).length) return { nickname: p?.nickname ?? null };
+    const { data: saved, error } = await db
+      .from("profiles")
+      .update(change)
+      .eq("id", context.userId)
+      .select("nickname")
+      .single();
+    if (error) throw new Error("Your leaderboard settings could not be saved.");
+    return { nickname: saved.nickname };
+  });
+/** The private groups this learner belongs to, each with its join code and size. */
+export const getGroups = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [groups, members] = await Promise.all([
+      context.supabase.from("study_groups").select("id,name,code,owner_id").order("created_at"),
+      context.supabase.from("group_members").select("group_id"),
+    ]);
+    if (groups.error || members.error) throw new Error("Your groups could not load.");
+    return groups.data.map((g) => ({
+      id: g.id,
+      name: g.name,
+      code: g.code,
+      mine: g.owner_id === context.userId,
+      members: members.data.filter((m) => m.group_id === g.id).length,
+    }));
+  });
+export const createGroup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const { count } = await db
+      .from("group_members")
+      .select("group_id", { count: "exact", head: true })
+      .eq("user_id", context.userId);
+    if ((count ?? 0) >= GROUP_LIMITS.PER_LEARNER)
+      throw new Error(`You can be in up to ${GROUP_LIMITS.PER_LEARNER} groups. Leave one first.`);
+    // Names and codes are made up here, so a group never carries text a learner typed.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data: group, error } = await db
+        .from("study_groups")
+        .insert({ name: makeGroupName(), code: makeGroupCode(), owner_id: context.userId })
+        .select("id,name,code")
+        .single();
+      if (error) continue;
+      const { error: e } = await db
+        .from("group_members")
+        .insert({ group_id: group.id, user_id: context.userId });
+      if (e) throw new Error("Your group could not be created.");
+      return group;
+    }
+    throw new Error("Your group could not be created. Please try again.");
+  });
+export const joinGroup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ code: z.string().max(20) }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const code = cleanGroupCode(data.code);
+    if (code.length !== 6) throw new Error("A group code has 6 letters and numbers.");
+    const { data: group } = await db
+      .from("study_groups")
+      .select("id,name")
+      .eq("code", code)
+      .maybeSingle();
+    if (!group) throw new Error("No group has that code. Check it and try again.");
+    const [mine, size] = await Promise.all([
+      db.from("group_members").select("group_id", { count: "exact" }).eq("user_id", context.userId),
+      db
+        .from("group_members")
+        .select("user_id", { count: "exact", head: true })
+        .eq("group_id", group.id),
+    ]);
+    if (mine.data?.some((m) => m.group_id === group.id)) return { id: group.id, name: group.name };
+    if ((mine.count ?? 0) >= GROUP_LIMITS.PER_LEARNER)
+      throw new Error(`You can be in up to ${GROUP_LIMITS.PER_LEARNER} groups. Leave one first.`);
+    if ((size.count ?? 0) >= GROUP_LIMITS.MEMBERS) throw new Error("That group is full.");
+    const { error } = await db
+      .from("group_members")
+      .insert({ group_id: group.id, user_id: context.userId });
+    if (error) throw new Error("You could not join that group. Please try again.");
+    return { id: group.id, name: group.name };
+  });
+export const leaveGroup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ group: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { error } = await db
+      .from("group_members")
+      .delete()
+      .eq("group_id", data.group)
+      .eq("user_id", context.userId);
+    if (error) throw new Error("You could not leave that group.");
+    // A group with nobody left in it is removed.
+    const { count } = await db
+      .from("group_members")
+      .select("user_id", { count: "exact", head: true })
+      .eq("group_id", data.group);
+    if (count === 0) await db.from("study_groups").delete().eq("id", data.group);
+    return { left: true };
   });
 export const saveGame = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -216,6 +468,8 @@ export const saveGame = createServerFn({ method: "POST" })
       id: z.string().uuid(),
       won: z.boolean().default(false),
       stage: z.number().int().min(1).max(5).default(1),
+      /** Set when Word Match is played as a staircase stone. */
+      step: z.enum(STEP_IDS).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -259,9 +513,20 @@ export const saveGame = createServerFn({ method: "POST" })
       best = row?.best_score ?? best;
       missions = row?.missions_completed ?? 0;
     }
+    if (data.step) {
+      // A match sprint played on the staircase climbs its stone instead of earning game XP.
+      const index = PATH_STEPS.findIndex((x) => x.id === data.step);
+      const goal = MATCH_GOAL[data.step as keyof typeof MATCH_GOAL];
+      if (data.game !== "match" || !goal) throw new Error("This stone is not a match sprint.");
+      if (!canPlay(index, await climbed(db, context.userId)))
+        throw new Error("Climb the stones below this one first.");
+      if (!data.won || data.score < goal * 10) return { xp: 0, best, missions, climbed: false };
+      const done = await finishStep(db, context.userId, data.step);
+      return { xp: done.xp, best, missions, climbed: true };
+    }
     // A mission game counts toward the daily goal and streak once something was got right.
     const mission = isMission(data.game);
-    if (mission && data.score <= 0) return { xp: 0, best, missions };
+    if (mission && data.score <= 0) return { xp: 0, best, missions, climbed: false };
     const { data: xp, error: e } = await db.rpc("award_learning", {
       p_user: context.userId,
       p_kind: mission ? "mission" : "game",
@@ -269,7 +534,7 @@ export const saveGame = createServerFn({ method: "POST" })
       p_minutes: mission ? MISSION_MINUTES : 0,
     });
     if (e) throw new Error("Reward could not save.");
-    return { xp: xp ?? 0, best, missions };
+    return { xp: xp ?? 0, best, missions, climbed: false };
   });
 export const saveWriting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -388,13 +653,6 @@ export const submitWriting = createServerFn({ method: "POST" })
         kind = "revision";
       }
       if (feedback.refused) return { feedback, xp: 0 };
-      const { error: stepError } = await db
-        .from("path_progress")
-        .upsert(
-          { user_id: context.userId, step_id: `${a.task_id}:${kind}` },
-          { onConflict: "user_id,step_id", ignoreDuplicates: true },
-        );
-      if (stepError) throw new Error("Your step could not save.");
       const { data: xp, error: e } = await db.rpc("award_learning", {
         p_user: context.userId,
         p_kind: kind,

@@ -1,6 +1,6 @@
 // Colour twins: each ink is always drawn with its own pattern, in 3D and in the page.
-import type { PatternName } from "@/game/sim/chameleon";
-import { COLOURS } from "@/game/sim/chameleon";
+import type { PatternName } from "@/game/sim/lantern";
+import { COLOURS } from "@/game/sim/lantern";
 import { INKS, RIVER } from "./palette";
 type Ctx = CanvasRenderingContext2D;
 /** Fill a square with a pattern in one ink on a pale ground. `unit` scales the motif. */

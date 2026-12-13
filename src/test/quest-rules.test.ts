@@ -62,3 +62,21 @@ describe("WordQuest learning rules", () => {
     expect(memoryScore(200)).toBe(1000);
   });
 });
+describe("league names, group codes and the writing bonus", () => {
+  it("makes up nicknames and group names, so no learner types a name", async () => {
+    const { makeNickname, makeGroupName } = await import("@/lib/quest-rules");
+    for (let i = 0; i < 50; i++) {
+      expect(makeNickname()).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+ \d{2}$/);
+      expect(makeGroupName()).toMatch(/^Team [A-Z][a-z]+ [A-Z][a-z]+$/);
+    }
+  });
+  it("makes six-character group codes without look-alike characters", async () => {
+    const { makeGroupCode, cleanGroupCode } = await import("@/lib/quest-rules");
+    for (let i = 0; i < 100; i++) expect(makeGroupCode()).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    expect(cleanGroupCode(" abc-234 ")).toBe("ABC234");
+  });
+  it("pays 50 XP for the optional writing bonus", async () => {
+    const { REWARDS } = await import("@/lib/quest-rules");
+    expect(REWARDS.writing).toBe(50);
+  });
+});

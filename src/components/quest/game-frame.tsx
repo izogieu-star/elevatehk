@@ -17,6 +17,7 @@ import { saveGame } from "@/lib/quest.functions";
 import { feedback } from "@/lib/feedback";
 import { mulberry32, type Rng } from "@/game/sim/questions";
 import type { GameId } from "@/game/registry";
+import type { StepId } from "@/lib/quest-path";
 import { ErrorNotice } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
 
@@ -33,7 +34,7 @@ export class SceneBoundary extends Component<{ children: ReactNode }, { failed: 
     );
   }
 }
-export function useGameSave(game: GameId) {
+export function useGameSave(game: GameId, step?: StepId) {
   const save = useServerFn(saveGame);
   const query = useQueryClient();
   const [id, setId] = useState("");
@@ -53,7 +54,7 @@ export function useGameSave(game: GameId) {
     /** `result` is remembered so "Retry saving score" sends the same mission outcome. */
     send(score: number, key = id, result = extra) {
       setExtra(result);
-      mutation.mutate({ data: { game, score, id: key, ...result } });
+      mutation.mutate({ data: { game, score, id: key, ...result, ...(step ? { step } : {}) } });
     },
   };
 }
@@ -63,19 +64,23 @@ export function Intro({
   children,
   onStart,
   seconds = 60,
+  reward = "+5 XP per game per day",
 }: {
   icon: ReactNode;
   title: string;
   children: ReactNode;
   onStart: () => void;
   seconds?: number;
+  reward?: string;
 }) {
   return (
     <div className="panel game-intro">
       <span className="game-art">{icon}</span>
       <h2>{title}</h2>
       {children}
-      <p className="game-small">{seconds} seconds · Pause anytime · +5 XP per game per day</p>
+      <p className="game-small">
+        {seconds} seconds · Pause anytime · {reward}
+      </p>
       <button className="primary-button" onClick={onStart}>
         Start game <Play size={15} />
       </button>
@@ -109,7 +114,8 @@ export function Ending({
         <p>Saving your score…</p>
       ) : saved ? (
         <p className="success-notice">
-          Score saved · +{saved.xp} XP · Best score {saved.best}
+          {saved.climbed ? "Stone climbed · " : "Score saved · "}+{saved.xp} XP · Best score{" "}
+          {saved.best}
         </p>
       ) : (
         <>
@@ -169,7 +175,11 @@ type Rules<S, H, E extends string> = {
   onEvent?: (event: E, api: { celebrate: () => void }) => void;
 };
 /** Runs one mission game: owns its state, clock, pause, end-of-round saving and on-screen numbers. */
-export function useMission<S, H, E extends string>(game: GameId, rules: Rules<S, H, E>) {
+export function useMission<S, H, E extends string>(
+  game: GameId,
+  rules: Rules<S, H, E>,
+  stone?: StepId,
+) {
   const latest = useRef(rules);
   latest.current = rules;
   const [phase, setPhase] = useState<"intro" | "playing" | "ended">("intro");
@@ -184,7 +194,7 @@ export function useMission<S, H, E extends string>(game: GameId, rules: Rules<S,
   const ended = useRef(true);
   const key = useRef("");
   const shown = useRef("");
-  const save = useGameSave(game);
+  const save = useGameSave(game, stone);
   const send = useRef(save.send);
   send.current = save.send;
   const celebrate = useCallback(() => setBurst((b) => b + 1), []);
@@ -283,7 +293,7 @@ export function MissionLayout({
   overlay?: ReactNode;
   scene: ReactNode;
   loading: string;
-  ending: { title: string; note: string };
+  ending: { title: string; note: string; extra?: ReactNode };
   stage?: HTMLAttributes<HTMLDivElement>;
   children?: ReactNode;
 }) {
@@ -334,6 +344,7 @@ export function MissionLayout({
                   ? `Best run: ${m.final.bestRun} right in a row.`
                   : "No run of right answers yet."}
               </p>
+              {ending.extra}
             </Ending>
           </div>
         )}

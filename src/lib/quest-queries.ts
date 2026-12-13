@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getAccount, getContent } from "./quest.functions";
+import { getAccount, getContent, getGroups, getLeaderboard } from "./quest.functions";
 export const contentOptions = () =>
   queryOptions({ queryKey: ["quest-content"], queryFn: () => getContent(), staleTime: 3600000 });
 export const accountOptions = () =>
@@ -15,11 +15,13 @@ export type Stats = {
   learnedWords: number;
   weekDays: string[];
   protectedDay: string | null;
+  todayKinds: string[];
+  weekXp: number;
 };
 export function statsOf(account?: Account): Stats {
   const x = account?.stats;
   return x && typeof x === "object" && !Array.isArray(x)
-    ? (x as Stats)
+    ? ({ todayKinds: [], weekXp: 0, ...(x as Partial<Stats>) } as Stats)
     : {
         xp: 0,
         minutes: 0,
@@ -29,5 +31,16 @@ export function statsOf(account?: Account): Stats {
         learnedWords: 0,
         weekDays: [],
         protectedDay: null,
+        todayKinds: [],
+        weekXp: 0,
       };
 }
+export type Board = Parameters<typeof getLeaderboard>[0]["data"]["board"];
+export const boardOptions = (board: Board, group?: string) =>
+  queryOptions({
+    queryKey: ["quest-board", board, group ?? "everyone"],
+    queryFn: () => getLeaderboard({ data: { board, ...(group ? { group } : {}) } }),
+    staleTime: 30000,
+  });
+export const groupsOptions = () =>
+  queryOptions({ queryKey: ["quest-groups"], queryFn: () => getGroups(), staleTime: 30000 });

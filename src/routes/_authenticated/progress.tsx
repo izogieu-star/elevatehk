@@ -17,7 +17,7 @@ function Progress() {
       <SectionTitle
         eyebrow="LOOK HOW FAR YOU’RE GOING"
         title="Every little step counts."
-        description="Your progress is personal. No rankings. No comparisons. Just you, moving forward."
+        description="Your own record: words, streaks and scores. Fancy a little competition? The league is one tap away."
       />
       <div className="progress-grid">
         <div className="panel">
@@ -43,7 +43,7 @@ function Progress() {
           {[
             {
               name: "Word explorer",
-              description: "Answer 12 words correctly",
+              description: "Get 12 words right",
               earned: stats.learnedWords >= 12,
               icon: BookOpen,
             },
@@ -97,12 +97,13 @@ function Progress() {
       <div className="panel" style={{ marginTop: 24 }}>
         <h2>How your rhythm works</h2>
         <p style={{ marginTop: 15, fontSize: 12 }}>
-          A completed learning activity or a finished mission game (Cargo Crane, Parcel Packing,
-          Chameleon Crossing) keeps your streak going; Word Gem Runner and Skyward Glide alone
-          don’t. Your streak-saver can protect one missed day each week. Daily and weekly boundaries
-          follow Hong Kong time. Vocabulary: 20 XP · Review: 10 XP · Writing feedback: 30 XP ·
-          Meaningful revision: 15 XP · Games: 5 XP each, up to 10 a day. Replaying the same activity
-          on the same day doesn’t duplicate learning rewards.
+          A climbed or replayed stone, a review, or a finished sky mission (Rain Garden, Tram
+          Junction, Lantern Bridge) keeps your streak going; the word games alone don’t. Writing is
+          an optional bonus and is never needed. Your streak-saver can protect one missed day each
+          week. Daily and weekly boundaries follow Hong Kong time. New stone: 20 XP · Replayed stone
+          or review: 10 XP · Bonus writing feedback: 50 XP · Meaningful revision: 15 XP · Games: 5
+          XP each, up to 10 a day. Replaying the same activity on the same day doesn’t duplicate
+          rewards.
         </p>
         <p style={{ marginTop: 10, fontSize: 12 }}>
           Daily minutes are estimated from completed learning activities and mission games, not a

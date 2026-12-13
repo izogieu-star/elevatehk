@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { climbPosition, nextStep, PATH_STEPS } from "@/lib/quest-path";
+import {
+  canPlay,
+  climbPosition,
+  nextStep,
+  standingStone,
+  stepWords,
+  wordsFound,
+  PATH_STEPS,
+  SECTION_WORDS,
+} from "@/lib/quest-path";
 import { mulberry32, makeQuestion } from "@/game/sim/questions";
 import { createRunner, currentGate, stepRunner, RUNNER } from "@/game/sim/runner";
 import { answerGlide, createGlide, stepGlide, GLIDE } from "@/game/sim/glide";
@@ -9,17 +18,44 @@ const words = ["privacy", "device", "online", "digital", "network"].map((word) =
 }));
 const DT = 1 / 60;
 describe("staircase path", () => {
+  const ids = PATH_STEPS.map((s) => s.id);
   it("moves the figure up one stone for each step finished in order", () => {
     expect(climbPosition([])).toBe(0);
-    expect(climbPosition(["digital-world:meaning"])).toBe(1);
-    expect(climbPosition(["digital-world:meaning", "digital-world:blank"])).toBe(2);
-    expect(climbPosition(PATH_STEPS.map((s) => s.id))).toBe(5);
+    expect(climbPosition(ids.slice(0, 1))).toBe(1);
+    expect(climbPosition(ids.slice(0, 2))).toBe(2);
+    expect(climbPosition(ids)).toBe(PATH_STEPS.length);
   });
   it("does not skip a stone when a later step is finished first", () => {
-    expect(climbPosition(["digital-world:spelling"])).toBe(0);
-    expect(nextStep(["digital-world:meaning", "digital-world:spelling"])?.id).toBe(
-      "digital-world:blank",
-    );
+    expect(climbPosition([ids[2]!])).toBe(0);
+    expect(nextStep([ids[0]!, ids[2]!])?.id).toBe(ids[1]);
+  });
+  it("lets a learner replay any stone already passed and the next one, but none beyond", () => {
+    expect([0, 1, 2, 3].map((i) => canPlay(i, 2))).toEqual([true, true, true, false]);
+    expect(canPlay(0, 0)).toBe(true);
+    expect(canPlay(1, 0)).toBe(false);
+    expect(canPlay(PATH_STEPS.length, PATH_STEPS.length)).toBe(false);
+  });
+  it("reveals new words three at a time, never the whole set at once", () => {
+    for (const step of PATH_STEPS.filter((s) => s.kind === "meet"))
+      expect(step.words[1] - step.words[0]).toBe(3);
+    expect(wordsFound(0)).toBe(0);
+    expect(wordsFound(1)).toBe(3);
+    expect(wordsFound(2)).toBe(6);
+    expect(wordsFound(PATH_STEPS.length)).toBe(SECTION_WORDS);
+  });
+  it("only practises words that an earlier stone has already revealed", () => {
+    PATH_STEPS.forEach((step, i) => {
+      if (step.kind !== "meet") expect(step.words[1]).toBeLessThanOrEqual(wordsFound(i));
+      else expect(step.words[0]).toBe(wordsFound(i));
+    });
+  });
+  it("keeps writing off the staircase, so it is never needed to climb", () => {
+    expect(PATH_STEPS.some((s) => /writ|email|revision/i.test(s.id + s.title))).toBe(false);
+  });
+  it("stands the figure on the stone of a revisited step", () => {
+    expect(standingStone(4, 4)).toBe(4);
+    expect(standingStone(0, 4)).toBe(1);
+    expect(standingStone(3, 4)).toBe(4);
   });
 });
 describe("word game questions", () => {

@@ -6,6 +6,7 @@ import {
   BookOpen,
   Shapes,
   ChartNoAxesCombined,
+  Trophy,
   Settings2,
   ArrowUpRight,
   ChevronDown,
@@ -24,6 +25,7 @@ const links = [
   { to: "/dashboard", label: "Today", icon: House },
   { to: "/learn", label: "Learn", icon: BookOpen },
   { to: "/games", label: "Games", icon: Shapes },
+  { to: "/league", label: "League", icon: Trophy },
   { to: "/progress", label: "Progress", icon: ChartNoAxesCombined },
 ] as const;
 export function Brand() {
