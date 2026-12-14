@@ -17,7 +17,7 @@ import {
   Users,
   ShieldCheck,
 } from "lucide-react";
-import questImage from "@/assets/quest.png.asset.json";
+import { ElevateMascot } from "./elevate-mascot";
 import { useQuestSession } from "./session";
 import { Shell } from "./shell";
 import { ClimbPanel } from "./climb";
@@ -84,7 +84,7 @@ export function Home({ account }: { account?: Account }) {
           </h1>
           <p>A fresh day to find your words. Let’s make it a good one.</p>
         </div>
-        <span className="greeting-star">✧</span>
+        <ElevateMascot className="greeting-mascot" />
       </div>
       {!signed && (
         <div className="preview-notice">
@@ -104,13 +104,7 @@ export function Home({ account }: { account?: Account }) {
             <ClimbPanel key={chapter.id} account={account} />
           ) : (
             <section className="daily-quest">
-              <img
-                src={questImage.url}
-                alt="An open book and a golden path on a green paper landscape"
-                width={1536}
-                height={1024}
-                fetchPriority="high"
-              />
+              <ElevateMascot className="quest-mascot" />
               <div className="quest-copy">
                 <span className="quest-label">
                   <Sparkles size={14} /> TODAY’S QUEST

@@ -254,25 +254,18 @@ h4,
   color: var(--foreground);
 }
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   background: var(--primary);
   color: var(--primary-foreground);
   border-radius: 12px;
-  transform: rotate(-7deg);
 }
 .brand-mark svg {
-  transform: rotate(7deg);
-}
-.brand-hk {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  margin-left: 4px;
-  vertical-align: super;
-  color: var(--primary);
+  width: 36px;
+  height: 36px;
 }
 .workspace-label {
   font-size: 9px;
@@ -4098,4 +4091,83 @@ a.climb-step:hover {
 }
 .mission-rain .number-pad output {
   font-variant-numeric: tabular-nums;
+}
+
+/* Elevate identity: illustration and compact emblem share the existing palette. */
+.elevate-logo-gold {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+.elevate-logo-book {
+  fill: var(--primary);
+  stroke: var(--primary-foreground);
+}
+.elevate-mascot {
+  display: block;
+  object-fit: contain;
+}
+.home-heading .greeting-mascot {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+  margin: -10px 0;
+}
+.daily-quest > .quest-mascot {
+  width: 54%;
+  height: 88%;
+  bottom: 6%;
+  right: -1%;
+  object-fit: contain;
+  mix-blend-mode: normal;
+}
+.auth-story > .auth-mascot {
+  width: 100%;
+  height: 360px;
+  object-fit: contain;
+  object-position: center;
+  mix-blend-mode: normal;
+  margin-top: 24px;
+}
+@media (max-width: 700px) {
+  .mobile-brand .brand {
+    font-size: 20px;
+    letter-spacing: -0.7px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .mobile-brand .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .mobile-brand .brand-mark svg {
+    width: 30px;
+    height: 30px;
+  }
+  .home-heading .greeting-mascot {
+    width: 76px;
+    height: 100px;
+    margin: 0;
+  }
+  .daily-quest > .quest-mascot {
+    width: 42%;
+    height: 62%;
+    right: -1%;
+    bottom: 14%;
+    opacity: 1;
+  }
+}
+@media (max-width: 360px) {
+  .topbar {
+    padding-inline: 12px;
+  }
+  .topbar-right {
+    gap: 7px;
+  }
+  .mobile-brand .brand {
+    font-size: 18px;
+  }
+  .home-heading .greeting-mascot {
+    width: 60px;
+    height: 88px;
+  }
 }

@@ -47,7 +47,7 @@ function Approval() {
         ) : (
           <>
             <p style={{ marginTop: 18 }}>
-              A learner has asked for your approval to use WordQuest HK. The app saves learning
+              A learner has asked for your approval to use Elevate. The app saves learning
               preferences, vocabulary results, writing drafts, AI practice feedback and game scores.
               Learning records are private to the learner’s account. There are no ads or public
               leaderboards.

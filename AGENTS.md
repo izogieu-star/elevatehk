@@ -64,3 +64,5 @@ use the editor.
 - Seed words by adding them to `vocabSeed.ts` and running `seedSql()` output as a data change; ids are stable and existing rows are never replaced.
 - Scope a screen's visual refinements under that screen's own class (`.home-columns`, `.review-stage`, `.mission-rain`) instead of editing shared classes, so a polish pass never changes screens outside it.
 - Keep mission backdrops unlit and flat (basic materials, instanced shapes) and add no extra lights, so decoration never costs frame rate on phones.
+
+- Keep the Elevate mascot and compact emblem in `elevate-mascot.tsx`; reuse them for branding without replacing game characters or changing learning rules.

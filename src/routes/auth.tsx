@@ -6,7 +6,7 @@ import { lovable } from "@/integrations/lovable";
 import { Brand, ErrorNotice } from "@/components/quest/shell";
 import { useQuestSession } from "@/components/quest/session";
 import { pageHead } from "@/lib/head";
-import image from "@/assets/quest.png.asset.json";
+import { ElevateMascot } from "@/components/quest/elevate-mascot";
 export const Route = createFileRoute("/auth")({
   head: () => pageHead("Your journey starts here"),
   component: Auth,
@@ -116,17 +116,11 @@ function Auth() {
           Find your words, shape your ideas, and discover what you can do. One small quest at a
           time.
         </p>
-        <img
-          src={image.url}
-          alt="A book along a golden learning path"
-          width={1536}
-          height={1024}
-          fetchPriority="high"
-        />
+        <ElevateMascot className="auth-mascot" />
       </section>
       <main className="auth-form-area">
         <div className="auth-form">
-          <p className="eyebrow">WELCOME TO WORDQUEST HK</p>
+          <p className="eyebrow">WELCOME TO ELEVATE</p>
           <h1>
             {mode === "signup"
               ? "Your next chapter starts here."
@@ -206,7 +200,7 @@ function Auth() {
             </button>
           </form>
           <div className="auth-bottom">
-            {mode === "signup" ? "Already have an account?" : "New to WordQuest?"}
+            {mode === "signup" ? "Already have an account?" : "New to Elevate?"}
             <button
               className="text-button"
               onClick={() => {
@@ -221,7 +215,7 @@ function Auth() {
           <p className="auth-legal">
             Under 13? A parent’s approval is required before learning.
             <br />
-            <Link to="/privacy">Privacy & safety</Link> · <Link to="/">Back to WordQuest</Link>
+            <Link to="/privacy">Privacy & safety</Link> · <Link to="/">Back to Elevate</Link>
           </p>
         </div>
       </main>

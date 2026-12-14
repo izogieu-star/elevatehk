@@ -1,4 +1,4 @@
-# WordQuest HK MVP
+# Elevate MVP
 
 - [x] Learning home, navigation and teen-friendly visual system.
 - [x] Accounts, saved onboarding and under-13 eligibility gate.
@@ -26,4 +26,6 @@
 - [ ] Public-launch educational/privacy review — requires owner review.
 - [x] Visual polish pass on Today, the review session and Rain Garden only (readable type, 44px tap areas, calm error cues, landing shadows and shower in Rain Garden, original tile illustrations).
 - [ ] Roll the polish out to other screens (Learn stones, Games hall, other missions, League, Progress, Settings) — waits for the owner's review of the first three.
-- [ ] Polish follow-ups left out because they are not purely visual or sit in the shared frame: logo clipped at 320px in the top bar, Rain Garden number keys 41px wide at 320px, put the cursor in the answer box automatically, small footer text.
+- [ ] Polish follow-ups left out because they are not purely visual or sit in the shared frame: Rain Garden number keys 41px wide at 320px, put the cursor in the answer box automatically, small footer text. The 320px logo clipping was resolved by the Elevate rebrand.
+
+- [x] Elevate rebrand: app name, official book-and-sword angel mascot, matching logo and browser icon; checked desktop, 390px and 320px branding and all 82 learning tests.

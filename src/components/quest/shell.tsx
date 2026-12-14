@@ -1,7 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Compass,
   House,
   BookOpen,
   Shapes,
@@ -19,6 +18,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { feedback, primeAudio, setSoundOn, useSoundOn } from "@/lib/feedback";
 import { SkyLayers } from "./sky";
+import { ElevateLogo } from "./elevate-mascot";
 import { useQuestSession } from "./session";
 import { supabase } from "@/integrations/supabase/client";
 const links = [
@@ -30,13 +30,11 @@ const links = [
 ] as const;
 export function Brand() {
   return (
-    <Link to="/" className="brand">
+    <Link to="/" className="brand" aria-label="Elevate home">
       <span className="brand-mark">
-        <Compass size={25} strokeWidth={1.6} />
+        <ElevateLogo />
       </span>
-      <span>
-        wordquest<span className="brand-hk">HK</span>
-      </span>
+      <span>Elevate</span>
     </Link>
   );
 }
@@ -159,7 +157,7 @@ export function Shell({
         <footer className="page-footer">
           <span>A little practice. A world of possibility.</span>
           <Link to="/privacy">Privacy & safety</Link>
-          <span>WordQuest HK © 2026</span>
+          <span>Elevate © 2026</span>
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="Mobile navigation">

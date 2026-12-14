@@ -83,14 +83,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "WordQuest HK" },
+      { title: "Elevate" },
       {
         name: "description",
         content:
           "A little English practice. A world of possibility. Vocabulary, writing and playful challenges for Hong Kong learners.",
       },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "WordQuest HK" },
+      { property: "og:title", content: "Elevate" },
       {
         property: "og:description",
         content:
