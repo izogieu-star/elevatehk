@@ -24,3 +24,6 @@
 - [ ] Additional account, under-13 and full game-score-save checks — need permitted signed-in test access; second test-account request declined.
 - [ ] Parent email delivery — owner has no domain yet; requires obtaining and verifying one.
 - [ ] Public-launch educational/privacy review — requires owner review.
+- [x] Visual polish pass on Today, the review session and Rain Garden only (readable type, 44px tap areas, calm error cues, landing shadows and shower in Rain Garden, original tile illustrations).
+- [ ] Roll the polish out to other screens (Learn stones, Games hall, other missions, League, Progress, Settings) — waits for the owner's review of the first three.
+- [ ] Polish follow-ups left out because they are not purely visual or sit in the shared frame: logo clipped at 320px in the top bar, Rain Garden number keys 41px wide at 320px, put the cursor in the answer box automatically, small footer text.

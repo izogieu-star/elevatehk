@@ -62,3 +62,5 @@ use the editor.
 - Write `word_reviews` only through `remember()` in `quest.functions.ts`, once per finished round per word, so answers are never counted twice; choices, hints, retries and word games are weak evidence.
 - Read the clock for due words and reminders in an effect on the learner's device, never during server rendering.
 - Seed words by adding them to `vocabSeed.ts` and running `seedSql()` output as a data change; ids are stable and existing rows are never replaced.
+- Scope a screen's visual refinements under that screen's own class (`.home-columns`, `.review-stage`, `.mission-rain`) instead of editing shared classes, so a polish pass never changes screens outside it.
+- Keep mission backdrops unlit and flat (basic materials, instanced shapes) and add no extra lights, so decoration never costs frame rate on phones.
