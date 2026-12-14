@@ -1,0 +1,346 @@
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, Lightbulb } from "lucide-react";
+import { accountOptions, type Word } from "@/lib/quest-queries";
+import { completeSession } from "@/lib/quest.functions";
+import { closeAnswer, matchesAnswer } from "@/lib/quest-rules";
+import { memoryOf } from "@/lib/memoryEngine";
+import {
+  SESSION,
+  buildSession,
+  dueWords,
+  feedbackFor,
+  gapSentence,
+  withRevisit,
+  type Item,
+  type Mode,
+} from "@/lib/sessionBuilder";
+import { feedback as play } from "@/lib/feedback";
+import { Celebration } from "./celebrate";
+import { ErrorNotice } from "./shell";
+import { MemoryStats } from "./memory-stats";
+type Given = { wordId: string; mode: Mode; answer: string; hinted: boolean; ms: number };
+const LABEL: Record<Mode, string> = {
+  recognition: "CHOOSE THE MATCHING MEANING",
+  recall: "TYPE THE WORD FROM MEMORY",
+  use: "TYPE THE MISSING WORD",
+  revisit: "ONE MORE LOOK · TAP THE MISSING WORD",
+};
+/**
+ * A short review session over words the learner has already uncovered: due words first,
+ * moving from recognising a word to recalling it to using it in a sentence.
+ */
+export function ReviewSession({ words }: { words: Word[] }) {
+  const { data: account } = useSuspenseQuery(accountOptions());
+  const candidates = useMemo(
+    () =>
+      words.map((w) => ({
+        id: w.id,
+        memory: memoryOf(account.reviews.find((r) => r.word_id === w.id)),
+      })),
+    [words, account.reviews],
+  );
+  const [round, setRound] = useState<{ key: number; queue: Item[] } | null>(null);
+  // The clock is read after the page loads, so the count is the learner's own "now".
+  const [due, setDue] = useState<number | null>(null);
+  useEffect(() => setDue(dueWords(candidates, Date.now()).length), [candidates]);
+  const start = (extra: boolean) => {
+    const queue = buildSession(candidates, Date.now(), { extra });
+    if (queue.length) setRound({ key: Date.now(), queue });
+  };
+  if (round)
+    return (
+      <Round key={round.key} first={round.queue} words={words} onAgain={() => setRound(null)} />
+    );
+  const fresh = candidates.filter((c) => !c.memory).length;
+  const ready = Math.min(SESSION.SIZE, (due ?? 0) + Math.min(fresh, SESSION.NEW_MAX));
+  return (
+    <div className="panel session-intro">
+      {!words.length ? (
+        <>
+          <Lightbulb size={32} />
+          <h2>Nothing to review yet.</h2>
+          <p>Uncover your first words on the staircase and they will come back here.</p>
+          <Link to="/learn" className="primary-button">
+            Back to the staircase <ArrowRight size={17} />
+          </Link>
+        </>
+      ) : due === null ? (
+        <p role="status">Checking your words…</p>
+      ) : ready ? (
+        <>
+          <Lightbulb size={32} />
+          <h2>
+            {ready} {ready === 1 ? "word is" : "words are"} ready.
+          </h2>
+          <p>One short session, about two minutes. It ends when the bar is full.</p>
+          <button className="primary-button" onClick={() => start(false)}>
+            Start the session <ArrowRight size={17} />
+          </button>
+        </>
+      ) : (
+        <>
+          <CheckCircle2 size={32} />
+          <h2>All caught up.</h2>
+          <p>
+            No words are due right now. They will come back when they are about to fade. You can
+            still practise if you feel like it.
+          </p>
+          <div className="button-row">
+            <Link to="/learn" className="primary-button">
+              Back to the staircase <ArrowRight size={17} />
+            </Link>
+            <button className="secondary-button" onClick={() => start(true)}>
+              Practise anyway
+            </button>
+          </div>
+        </>
+      )}
+      <MemoryStats words={words} reviews={account.reviews} />
+    </div>
+  );
+}
+function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgain: () => void }) {
+  const { data: account } = useSuspenseQuery(accountOptions());
+  const [queue, setQueue] = useState(first);
+  const [at, setAt] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [hinted, setHinted] = useState(false);
+  const [retry, setRetry] = useState<string | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; lines: string[]; given: string } | null>(
+    null,
+  );
+  const [answers, setAnswers] = useState<Given[]>([]);
+  const [done, setDone] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const started = useRef(0);
+  useEffect(() => {
+    started.current = performance.now();
+  }, [at]);
+  const finish = useServerFn(completeSession);
+  const query = useQueryClient();
+  const save = useMutation({
+    mutationFn: (list: Given[]) => finish({ data: { answers: list } }),
+    onSuccess: () => {
+      play("complete");
+      setBurst((b) => b + 1);
+      return query.invalidateQueries({ queryKey: ["quest-account"] });
+    },
+  });
+  const item = queue[at];
+  const w = words.find((x) => x.id === item?.id);
+  if (done) {
+    const missed = [...new Set(answers.filter((a) => !isRight(a, words)).map((a) => a.wordId))]
+      .map((id) => words.find((x) => x.id === id)?.word)
+      .filter(Boolean);
+    return (
+      <div className="word-stage panel round-done">
+        <Celebration burst={burst} />
+        <CheckCircle2 size={38} className="text-primary" />
+        <h2 style={{ marginTop: 18 }}>Session finished.</h2>
+        <p style={{ marginTop: 14 }}>
+          {missed.length
+            ? `Coming back sooner: ${missed.join(", ")}. The rest will rest a little longer.`
+            : "Every word held. They will rest a little longer before they come back."}
+        </p>
+        {save.isPending ? (
+          <p role="status">Saving your progress…</p>
+        ) : save.data ? (
+          <p className="success-notice">
+            {save.data.correct} / {save.data.total} correct ·{" "}
+            {save.data.xp ? `+${save.data.xp} XP saved` : "practice saved"}
+          </p>
+        ) : (
+          <>
+            <ErrorNotice error={save.error} />
+            <button className="secondary-button" onClick={() => save.mutate(answers)}>
+              Retry saving progress
+            </button>
+          </>
+        )}
+        <div className="button-row">
+          <Link to="/learn" className="primary-button">
+            Back to the staircase <ArrowRight size={17} />
+          </Link>
+          <button className="secondary-button" onClick={onAgain}>
+            Review menu
+          </button>
+        </div>
+        <MemoryStats words={words} reviews={account.reviews} />
+      </div>
+    );
+  }
+  if (!item || !w) return null;
+  const mode = item.mode;
+  const isTyped = mode === "recall" || mode === "use";
+  // A revisit shows a different sentence from the one the word was first asked with.
+  const firstMode = queue.find((q) => q.id === w.id)?.mode;
+  const sentence = gapSentence(w, mode === "revisit" && firstMode === "use");
+  const others = words.filter((x) => x.id !== w.id);
+  const choices = [
+    w,
+    ...Array.from({ length: SESSION.OPTIONS - 1 }, (_, n) => others[(at * 3 + n) % others.length]),
+  ]
+    .filter((c): c is Word => !!c)
+    .filter((c, i, list) => list.indexOf(c) === i)
+    .sort((a, b) =>
+      mode === "recognition" ? a.meaning.localeCompare(b.meaning) : a.word.localeCompare(b.word),
+    );
+  function check(value: string) {
+    if (result || !w || !item) return;
+    const ok = matchesAnswer(value, mode === "recognition" ? w.meaning : w.word);
+    if (!ok && isTyped && !retry) {
+      // A slip or another fitting word earns a second try rather than a miss.
+      const said = value.trim().toLowerCase();
+      const fits =
+        w.synonyms.some((s) => s.toLowerCase() === said) ||
+        (mode === "use" && others.some((x) => x.word.toLowerCase() === said));
+      if (closeAnswer(value, w.word) || fits) {
+        setRetry(
+          fits
+            ? `“${value.trim()}” could work too. Here we are after the word that means: ${w.meaning}. Try once more.`
+            : "So close. Check the spelling and try once more.",
+        );
+        setHinted(true);
+        return;
+      }
+    }
+    const ms = Math.round(performance.now() - started.current);
+    setAnswers((old) => [...old, { wordId: w.id, mode, answer: value, hinted, ms }]);
+    setResult({ ok, lines: feedbackFor(w, mode, ok, hinted), given: value });
+    play(ok ? "correct" : "wrong");
+    if (ok) setBurst((b) => b + 1);
+    else setQueue((old) => withRevisit(old, at));
+  }
+  function next() {
+    setResult(null);
+    setRetry(null);
+    setHinted(false);
+    setTyped("");
+    if (at + 1 === queue.length) {
+      setDone(true);
+      save.mutate(answers);
+    } else setAt(at + 1);
+  }
+  return (
+    <div className="word-stage" data-mode={mode}>
+      <div className="step-bar">
+        <span style={{ width: `${(at / queue.length) * 100}%` }} />
+      </div>
+      <div className={`word-card ${result ? (result.ok ? "is-right" : "is-wrong") : ""}`} key={at}>
+        <Celebration burst={burst} />
+        <span className="tiny-tag">{LABEL[mode]}</span>
+        {mode === "recognition" ? (
+          <>
+            <h2>{w.word}</h2>
+            <span className="word-part">{w.part}</span>
+          </>
+        ) : mode === "recall" ? (
+          <>
+            <h2 className="gloss" lang="zh-Hant">
+              {w.gloss}
+            </h2>
+            <p style={{ marginTop: 15 }}>{w.meaning}</p>
+          </>
+        ) : (
+          <>
+            <p className="example">{sentence}</p>
+            <span className="word-part">{w.part}</span>
+          </>
+        )}
+        {isTyped ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              check(typed);
+            }}
+          >
+            {hinted && !retry && (
+              <p className="spell-hint">
+                {mode === "recall"
+                  ? `${w.word.length} letters, starting with “${w.word[0]}”`
+                  : `It means: ${w.meaning}`}
+              </p>
+            )}
+            {retry && !result && (
+              <p className="spell-hint" role="status">
+                {retry}
+              </p>
+            )}
+            <div className="field">
+              <label htmlFor="session-answer">Your answer</label>
+              <input
+                id="session-answer"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                disabled={!!result}
+              />
+            </div>
+            {!result && (
+              <div className="button-row">
+                <button className="primary-button">Check answer</button>
+                {!hinted && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => setHinted(true)}
+                  >
+                    Show a hint
+                  </button>
+                )}
+              </div>
+            )}
+          </form>
+        ) : (
+          <div className={mode === "recognition" ? "quiz-options" : "word-bank"}>
+            {choices.map((c, i) => {
+              const text = mode === "recognition" ? c.meaning : c.word;
+              return (
+                <button
+                  key={c.id}
+                  disabled={!!result}
+                  className={
+                    !result ? "" : c.id === w.id ? "right" : result.given === text ? "wrong" : ""
+                  }
+                  onClick={() => check(text)}
+                >
+                  {mode === "recognition" && (
+                    <span className="text-muted-foreground">{String.fromCharCode(65 + i)}. </span>
+                  )}
+                  {text}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {result && (
+          <div role="status" className={`answer-feedback ${result.ok ? "" : "wrong"}`}>
+            {result.lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="word-controls">
+        <span />
+        <span>
+          {at + 1} / {queue.length}
+        </span>
+        <button className="primary-button" disabled={!result} onClick={next}>
+          {at + 1 === queue.length ? "Finish session" : "Next word"}
+          <ArrowRight size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
+function isRight(a: Given, words: Word[]) {
+  const w = words.find((x) => x.id === a.wordId);
+  return !!w && matchesAnswer(a.answer, a.mode === "recognition" ? w.meaning : w.word);
+}

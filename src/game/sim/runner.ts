@@ -1,5 +1,5 @@
 // Word Gem Runner rules. Pure TypeScript: the scene only draws this state.
-import { makeQuestion, type Question, type QuizWord, type Rng } from "./questions";
+import { makeQuestion, type Asked, type Question, type QuizWord, type Rng } from "./questions";
 export const RUNNER = {
   DURATION: 60,
   LANES: 3,
@@ -26,6 +26,8 @@ export type RunnerState = {
   streak: number;
   correct: number;
   answered: number;
+  /** Every question answered this round, for the word memory. */
+  log: Asked[];
   gates: Gate[];
   over: boolean;
 };
@@ -46,6 +48,7 @@ export function createRunner(words: readonly QuizWord[], rng: Rng): RunnerState 
     streak: 0,
     correct: 0,
     answered: 0,
+    log: [],
     gates: [],
     over: false,
   };
@@ -70,6 +73,7 @@ export function stepRunner(s: RunnerState, dt: number, words: readonly QuizWord[
     if (gate.picked !== null || s.z < gate.z) continue;
     gate.picked = s.lane;
     s.answered++;
+    s.log.push({ word: gate.options[gate.answer] ?? "", ok: s.lane === gate.answer });
     if (s.lane === gate.answer) {
       const bonus = Math.min(s.streak, RUNNER.MAX_STREAK_BONUS) * RUNNER.STREAK_BONUS;
       s.score = Math.min(RUNNER.MAX_SCORE, s.score + RUNNER.GEM + bonus);

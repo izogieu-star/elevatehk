@@ -34,6 +34,8 @@ export class SceneBoundary extends Component<{ children: ReactNode }, { failed: 
     );
   }
 }
+/** What a finished round sends besides its score. `words` feeds the word memory once. */
+export type RoundResult = { won: boolean; stage: number; words?: { id: string; ok: boolean }[] };
 export function useGameSave(game: GameId, step?: StepId) {
   const save = useServerFn(saveGame);
   const query = useQueryClient();
@@ -42,7 +44,7 @@ export function useGameSave(game: GameId, step?: StepId) {
     mutationFn: save,
     onSuccess: () => query.invalidateQueries({ queryKey: ["quest-account"] }),
   });
-  const [extra, setExtra] = useState({ won: false, stage: 1 });
+  const [extra, setExtra] = useState<RoundResult>({ won: false, stage: 1 });
   return {
     mutation,
     begin() {
@@ -166,6 +168,8 @@ export type MissionResult = {
   /** Highest difficulty level reached, saved as mission progress. */
   stage: number;
   bestRun: number;
+  /** For word games: the words practised this round, sent once the round is over. */
+  words?: { id: string; ok: boolean }[];
 };
 type Rules<S, H, E extends string> = {
   create: (rng: Rng) => S;
@@ -218,7 +222,11 @@ export function useMission<S, H, E extends string>(
         if (result.won) celebrate();
         setFinal(result);
         setPhase("ended");
-        send.current(result.score, key.current, { won: result.won, stage: result.stage });
+        send.current(result.score, key.current, {
+          won: result.won,
+          stage: result.stage,
+          ...(result.words ? { words: result.words } : {}),
+        });
       }
       sync();
     },

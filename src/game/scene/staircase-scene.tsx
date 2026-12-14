@@ -1,7 +1,7 @@
 import { Suspense, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { PATH_STEPS, SPIRAL, STONE_COUNT, stonePosition } from "@/lib/quest-path";
+import { PATH_LENGTH, SPIRAL, STONE_COUNT, stonePosition } from "@/lib/quest-path";
 import { feedback } from "@/lib/feedback";
 import { STONE } from "./palette";
 import {
@@ -58,7 +58,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
     return { list, dispose: () => list.forEach((g) => g.dispose()) };
   });
   const labels = useDisposable(() => {
-    const list = PATH_STEPS.map((_, i) => makeLabelTexture(String(i + 1)));
+    const list = Array.from({ length: PATH_LENGTH }, (_, i) => makeLabelTexture(String(i + 1)));
     return { list, dispose: () => list.forEach((t) => t.dispose()) };
   });
   const clip = useRef<ClipName>("idle");
@@ -131,7 +131,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
     treadRefs.current.forEach((material, i) => {
       if (!material) return;
       const color =
-        i > PATH_STEPS.length
+        i > PATH_LENGTH
           ? colors.locked
           : i > 0 && i <= s.top
             ? colors.done
@@ -140,7 +140,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
               : colors.tread;
       material.color.lerp(color, 1 - Math.exp(-6 * dt));
       material.emissiveIntensity =
-        i === s.top + 1 && i <= PATH_STEPS.length ? 0.25 + Math.sin(time * 3) * 0.15 : 0;
+        i === s.top + 1 && i <= PATH_LENGTH ? 0.25 + Math.sin(time * 3) * 0.15 : 0;
     });
     // 3. Figure
     const a = stones[s.at];
@@ -188,7 +188,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
           }}
           position={[p.x, p.y, p.z]}
           rotation-y={-p.angle + hash(i) * 0.6}
-          {...(onSelect && i >= 1 && i <= Math.min(position + 1, PATH_STEPS.length)
+          {...(onSelect && i >= 1 && i <= Math.min(position + 1, PATH_LENGTH)
             ? {
                 onPointerDown: (e: { stopPropagation: () => void }) => {
                   e.stopPropagation();
@@ -201,14 +201,12 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
         >
           <mesh geometry={rocks.list[i % 3]!} scale={[1.3, 0.95, 1.3]}>
             <meshStandardMaterial
-              color={i > PATH_STEPS.length ? STONE.locked : STONE.rock}
+              color={i > PATH_LENGTH ? STONE.locked : STONE.rock}
               map={grain}
               flatShading
               roughness={0.95}
-              transparent={i > PATH_STEPS.length}
-              opacity={
-                i > PATH_STEPS.length ? Math.max(0.25, 1 - (i - PATH_STEPS.length) * 0.2) : 1
-              }
+              transparent={i > PATH_LENGTH}
+              opacity={i > PATH_LENGTH ? Math.max(0.25, 1 - (i - PATH_LENGTH) * 0.2) : 1}
             />
           </mesh>
           <mesh position-y={0.36}>
@@ -223,15 +221,13 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
               map={grain}
               flatShading
               roughness={0.8}
-              transparent={i > PATH_STEPS.length}
-              opacity={
-                i > PATH_STEPS.length ? Math.max(0.25, 1 - (i - PATH_STEPS.length) * 0.2) : 1
-              }
+              transparent={i > PATH_LENGTH}
+              opacity={i > PATH_LENGTH ? Math.max(0.25, 1 - (i - PATH_LENGTH) * 0.2) : 1}
             />
           </mesh>
         </group>
       ))}
-      {PATH_STEPS.map((_, i) => {
+      {Array.from({ length: PATH_LENGTH }, (_, i) => {
         const p = stonePosition(i + 1);
         const texture = labels.list[i];
         return texture ? (

@@ -7,7 +7,6 @@ import {
   INTERESTS,
   learningEligible,
   matchesAnswer,
-  nextReview,
   hkDay,
   countWords,
   meaningfulRevision,
@@ -23,19 +22,57 @@ import { GAME_IDS } from "@/game/registry";
 import {
   canPlay,
   climbPosition,
+  findStep,
+  foundWords,
   stepWords,
-  MATCH_GOAL,
-  PATH_STEPS,
+  CHAPTERS,
   STEP_IDS,
+  type Chapter,
   type StepId,
 } from "./quest-path";
+import { memoryOf, review, rowOf, type Answer } from "./memoryEngine";
+import { evidenceOf } from "./sessionBuilder";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Db = SupabaseClient<Database>;
-/** Where the learner stands on the staircase, read with the privileged client after the caller is verified. */
-async function climbed(db: Db, userId: string) {
+/** The stones the learner has finished, read with the privileged client after the caller is verified. */
+async function stonesDone(db: Db, userId: string) {
   const { data, error } = await db.from("path_progress").select("step_id").eq("user_id", userId);
   if (error) throw new Error("Your steps could not load.");
-  return climbPosition(data.map((s) => s.step_id));
+  return data.map((s) => s.step_id);
+}
+async function climbed(db: Db, userId: string, chapter: Chapter) {
+  return climbPosition(await stonesDone(db, userId), chapter);
+}
+/** Every word, in the order it is uncovered. The whole bank is small; the limit keeps it bounded. */
+async function allWords(db: Db) {
+  const { data, error } = await db.from("words").select("*").order("position").limit(400);
+  if (error) throw new Error("Lesson unavailable.");
+  return data;
+}
+/**
+ * Updates the memory of each practised word. All the answers a word got in one round count
+ * once; the engine decides how much sooner or later the word comes back.
+ */
+async function remember(db: Db, userId: string, practised: Map<string, Answer[]>) {
+  if (!practised.size) return;
+  const { data: rows, error } = await db
+    .from("word_reviews")
+    .select("*")
+    .eq("user_id", userId)
+    .in("word_id", [...practised.keys()]);
+  if (error) throw new Error("Review could not save.");
+  const now = Date.now();
+  const { error: e } = await db.from("word_reviews").upsert(
+    [...practised].map(([word_id, answers]) => ({
+      user_id: userId,
+      word_id,
+      ...rowOf(
+        review(memoryOf(rows.find((r) => r.word_id === word_id)), answers, now, hkDay()),
+        hkDay,
+      ),
+    })),
+  );
+  if (e) throw new Error("Review could not save.");
 }
 /** Records a finished step and its reward: full XP the first time, review XP for a replay. */
 async function finishStep(db: Db, userId: string, step: StepId) {
@@ -71,7 +108,7 @@ export const getContent = createServerFn({ method: "GET" }).handler(async () => 
     },
   });
   const [words, task] = await Promise.all([
-    db.from("words").select("*").eq("word_set_id", "digital-world").order("position").limit(50),
+    db.from("words").select("*").order("position").limit(400),
     db.from("writing_tasks").select("*").eq("id", "tech-email").single(),
   ]);
   if (words.error || task.error) throw new Error("The lessons could not load. Please try again.");
@@ -183,14 +220,26 @@ export const savePreferences = createServerFn({ method: "POST" })
     }
     return { pending: age === "12" && old.consent_status !== "approved" };
   });
-export const completeQuiz = createServerFn({ method: "POST" })
+/**
+ * Saves a finished review session. Each answer is checked again here, and only words the
+ * learner has already uncovered are accepted.
+ */
+export const completeSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     z.object({
       answers: z
-        .array(z.object({ wordId: z.string(), answer: z.string().max(500) }))
+        .array(
+          z.object({
+            wordId: z.string().max(80),
+            mode: z.enum(["recognition", "recall", "use", "revisit"]),
+            answer: z.string().max(500),
+            hinted: z.boolean().default(false),
+            ms: z.number().int().min(0).max(3600000).optional(),
+          }),
+        )
         .min(1)
-        .max(36),
+        .max(40),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -201,41 +250,25 @@ export const completeQuiz = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (!learningEligible(p)) throw new Error("Complete onboarding and parent approval first.");
-    const { data: words } = await db.from("words").select("*").eq("word_set_id", "digital-world");
-    if (!words) throw new Error("Lesson unavailable.");
-    const ids = new Set(data.answers.map((a) => a.wordId));
-    const { data: reviews } = await db
-      .from("word_reviews")
-      .select("*")
-      .eq("user_id", context.userId);
-    const due = (reviews ?? []).filter((r) => r.due_date <= hkDay());
-    if (!due.length || due.some((r) => !ids.has(r.word_id)))
-      throw new Error("Complete all due words to finish the review.");
+    const found = foundWords(await allWords(db), await stonesDone(db, context.userId));
+    const practised = new Map<string, Answer[]>();
     let correct = 0;
-    const results = [];
     for (const a of data.answers) {
-      const w = words.find((w) => w.id === a.wordId);
-      if (!w) throw new Error("Unknown word.");
-      const ok = matchesAnswer(a.answer, w.meaning);
+      const w = found.find((x) => x.id === a.wordId);
+      if (!w) throw new Error("That word has not been uncovered yet.");
+      const ok = matchesAnswer(a.answer, a.mode === "recognition" ? w.meaning : w.word);
       if (ok) correct++;
-      results.push({ wordId: w.id, correct: ok });
+      practised.set(w.id, [
+        ...(practised.get(w.id) ?? []),
+        { evidence: evidenceOf(a.mode, a.hinted), correct: ok, ms: a.ms },
+      ]);
     }
-    // A wrong answer remains due sooner, even if it is corrected in the same round.
-    for (const id of ids) {
-      const ok = results.filter((r) => r.wordId === id).every((r) => r.correct);
-      const old = reviews?.find((r) => r.word_id === id);
-      const { error } = await db.from("word_reviews").upsert({
-        user_id: context.userId,
-        word_id: id,
-        ...nextReview(ok, old?.stage ?? 0, old?.last_reviewed ?? null, hkDay()),
-      });
-      if (error) throw new Error("Review could not save.");
-    }
+    await remember(db, context.userId, practised);
     const { data: xp, error } = await db.rpc("award_learning", {
       p_user: context.userId,
       p_kind: "review",
-      p_key: "digital-world",
-      p_minutes: 5,
+      p_key: "session",
+      p_minutes: 3,
     });
     if (error) throw new Error("Reward could not save.");
     return { correct, total: data.answers.length, xp: xp ?? 0 };
@@ -260,47 +293,90 @@ export const completeStep = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (!learningEligible(p)) throw new Error("Complete onboarding and parent approval first.");
-    const index = PATH_STEPS.findIndex((s) => s.id === data.step);
-    const step = PATH_STEPS[index];
-    if (!step || step.kind === "match") throw new Error("This stone is played as a match sprint.");
+    const place = findStep(data.step);
+    if (!place || place.step.kind === "match")
+      throw new Error("This stone is played as a match sprint.");
+    const { chapter, index, step } = place;
     // Stones are climbed in order: the next one, or any already passed.
-    if (!canPlay(index, await climbed(db, context.userId)))
+    if (!canPlay(index, await climbed(db, context.userId, chapter)))
       throw new Error("Climb the stones below this one first.");
-    const { data: all } = await db
-      .from("words")
-      .select("*")
-      .eq("word_set_id", "digital-world")
-      .order("position");
-    if (!all) throw new Error("Lesson unavailable.");
-    const words = stepWords(index, all);
+    const words = stepWords(index, await allWords(db), chapter);
     const ids = new Set(data.answers.map((a) => a.wordId));
     if (words.some((w) => !ids.has(w.id)))
       throw new Error("Answer every word to finish this stone.");
     let correct = 0;
-    const results = [];
+    // Picking from choices is recognition; the spelling stone shows a hint, so it is weak too.
+    const evidence = step.kind === "spelling" ? "hinted" : "recognition";
+    const practised = new Map<string, Answer[]>();
     for (const a of data.answers) {
       const w = words.find((w) => w.id === a.wordId);
       if (!w) throw new Error("That word is not on this stone.");
       const ok = matchesAnswer(a.answer, step.kind === "meet" ? w.meaning : w.word);
       if (ok) correct++;
-      results.push({ wordId: w.id, correct: ok });
+      practised.set(w.id, [...(practised.get(w.id) ?? []), { evidence, correct: ok }]);
     }
-    const { data: reviews } = await db
-      .from("word_reviews")
-      .select("*")
-      .eq("user_id", context.userId);
-    for (const id of ids) {
-      const ok = results.filter((r) => r.wordId === id).every((r) => r.correct);
-      const old = reviews?.find((r) => r.word_id === id);
-      const { error } = await db.from("word_reviews").upsert({
-        user_id: context.userId,
-        word_id: id,
-        ...nextReview(ok, old?.stage ?? 0, old?.last_reviewed ?? null, hkDay()),
-      });
-      if (error) throw new Error("Review could not save.");
-    }
+    await remember(db, context.userId, practised);
     const done = await finishStep(db, context.userId, step.id);
     return { correct, total: data.answers.length, ...done };
+  });
+/** Switch to another chapter's staircase. Progress on every chapter is kept. */
+export const setChapter = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ chapter: z.enum(CHAPTERS.map((c) => c.id) as [string, ...string[]]) }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const { error } = await db
+      .from("profiles")
+      .update({ chapter: data.chapter })
+      .eq("id", context.userId);
+    if (error) throw new Error("Your chapter could not be changed.");
+    return { chapter: data.chapter };
+  });
+/** The review reminder: off unless the learner turns it on, at a time they choose. */
+export const saveReminder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({ on: z.boolean(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const { error } = await db
+      .from("profiles")
+      .update({ reminder_on: data.on, reminder_time: data.time })
+      .eq("id", context.userId);
+    if (error) throw new Error("Your reminder could not be saved.");
+    return { on: data.on, time: data.time };
+  });
+/** Records that today's reminder was shown and closed, so it stays quiet until tomorrow. */
+export const dismissReminder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const { error } = await db
+      .from("profiles")
+      .update({ reminder_seen: data.day })
+      .eq("id", context.userId);
+    if (error) throw new Error("The reminder could not be closed.");
+    return { seen: data.day };
   });
 const BOARDS = ["xp", "climb", ...GAME_IDS] as const;
 export const getLeaderboard = createServerFn({ method: "GET" })
@@ -470,6 +546,11 @@ export const saveGame = createServerFn({ method: "POST" })
       stage: z.number().int().min(1).max(5).default(1),
       /** Set when Word Match is played as a staircase stone. */
       step: z.enum(STEP_IDS).optional(),
+      /** The words a word game practised, and whether each was always got right. */
+      words: z
+        .array(z.object({ id: z.string().max(80), ok: z.boolean() }))
+        .max(60)
+        .optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -503,6 +584,15 @@ export const saveGame = createServerFn({ method: "POST" })
       const row = progress as { best?: number; missions?: number } | null;
       best = row?.best ?? best;
       missions = row?.missions ?? 0;
+      if (data.words?.length && !isMission(data.game)) {
+        // A word game counts once, as recognition, for each uncovered word it practised.
+        const found = foundWords(await allWords(db), await stonesDone(db, context.userId));
+        const practised = new Map<string, Answer[]>();
+        for (const w of data.words)
+          if (found.some((x) => x.id === w.id))
+            practised.set(w.id, [{ evidence: "recognition", correct: w.ok }]);
+        await remember(db, context.userId, practised);
+      }
     } else {
       const { data: row } = await context.supabase
         .from("game_progress")
@@ -515,10 +605,11 @@ export const saveGame = createServerFn({ method: "POST" })
     }
     if (data.step) {
       // A match sprint played on the staircase climbs its stone instead of earning game XP.
-      const index = PATH_STEPS.findIndex((x) => x.id === data.step);
-      const goal = MATCH_GOAL[data.step as keyof typeof MATCH_GOAL];
-      if (data.game !== "match" || !goal) throw new Error("This stone is not a match sprint.");
-      if (!canPlay(index, await climbed(db, context.userId)))
+      const place = findStep(data.step);
+      const goal = place?.step.goal;
+      if (data.game !== "match" || !place || !goal)
+        throw new Error("This stone is not a match sprint.");
+      if (!canPlay(place.index, await climbed(db, context.userId, place.chapter)))
         throw new Error("Climb the stones below this one first.");
       if (!data.won || data.score < goal * 10) return { xp: 0, best, missions, climbed: false };
       const done = await finishStep(db, context.userId, data.step);

@@ -18,19 +18,6 @@ export function hkDay(date = new Date()) {
     day: "2-digit",
   }).format(date);
 }
-export function nextReview(correct: boolean, stage: number, last: string | null, today: string) {
-  const intervals = [1, 3, 7, 14];
-  const nextStage = correct ? (last === today ? stage : Math.min(stage + 1, 4)) : 0;
-  const days = correct ? (intervals[Math.max(0, nextStage - 1)] ?? 14) : 1;
-  const d = new Date(`${today}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return {
-    stage: nextStage,
-    due_date: d.toISOString().slice(0, 10),
-    last_reviewed: today,
-    correct,
-  };
-}
 export function countWords(text: string) {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
@@ -124,10 +111,35 @@ export function makeGroupCode(rng: () => number = Math.random) {
 }
 export const cleanGroupCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const GROUP_LIMITS = { PER_LEARNER: 5, MEMBERS: 50 } as const;
-/** How well a word is known, from its review stage (0 to 4). */
-export function mastery(stage: number, correct: boolean) {
-  if (!correct && stage === 0) return { level: 1, label: "Shaky" } as const;
-  if (stage <= 1) return { level: 2, label: "Growing" } as const;
-  if (stage <= 3) return { level: 3, label: "Strong" } as const;
-  return { level: 4, label: "Mastered" } as const;
+/** A typed answer one letter away from a longer word: worth a second try, not a miss. */
+export function closeAnswer(answer: string, target: string) {
+  const a = answer.trim().toLowerCase();
+  const b = target.trim().toLowerCase();
+  if (a === b || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const rest = (x: string, from: number) => x.slice(from);
+  return (
+    rest(a, i + 1) === rest(b, i + 1) ||
+    rest(a, i) === rest(b, i + 1) ||
+    rest(a, i + 1) === rest(b, i)
+  );
+}
+export const REMINDER_DEFAULT_TIME = "17:00";
+/**
+ * Whether to show the review reminder. It is off unless the learner turned it on, waits for
+ * their chosen local time, needs words that are due, and shows at most once a day.
+ */
+export function reminderDue(r: {
+  on: boolean;
+  time: string | null;
+  /** The learner's local time now, as HH:MM, and local day, as YYYY-MM-DD. */
+  now: string;
+  today: string;
+  /** The last local day the reminder was shown and closed. */
+  seen: string | null;
+  due: number;
+}) {
+  if (!r.on || r.due <= 0 || r.seen === r.today) return false;
+  return r.now >= (r.time ?? REMINDER_DEFAULT_TIME);
 }

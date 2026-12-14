@@ -17,9 +17,9 @@ import {
   TramFront,
   Play,
 } from "lucide-react";
-import { accountOptions, contentOptions, statsOf } from "@/lib/quest-queries";
+import { accountOptions, contentOptions, statsOf, type Word } from "@/lib/quest-queries";
 import { feedback } from "@/lib/feedback";
-import { mulberry32, type QuizWord, type Rng } from "@/game/sim/questions";
+import { mulberry32, practised, type Rng } from "@/game/sim/questions";
 import { createRunner, currentGate, steer, stepRunner, type RunnerState } from "@/game/sim/runner";
 import { answerGlide, createGlide, stepGlide, type GlideState } from "@/game/sim/glide";
 import { GAMES, type GameId } from "@/game/registry";
@@ -36,7 +36,7 @@ import RainGame from "@/components/quest/games/rain";
 import TramGame from "@/components/quest/games/tram";
 import LanternGame from "@/components/quest/games/lantern";
 import MatchGame from "@/components/quest/games/match";
-import { climbPosition, wordsFound } from "@/lib/quest-path";
+import { foundWords } from "@/lib/quest-path";
 import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
 const RunnerScene = lazy(() => import("@/game/scene/runner-scene"));
@@ -67,7 +67,7 @@ function Games() {
   const stats = statsOf(account);
   const { game } = Route.useSearch();
   // Word games only use words the learner has already uncovered on the staircase.
-  const words = content.words.slice(0, wordsFound(climbPosition(account.steps)));
+  const words = foundWords(content.words, account.steps);
   const wordsReady = words.length >= MATCH.MIN_WORDS;
   const chosen = GAMES.find((g) => g.id === game);
   const selected: GameId | null =
@@ -147,7 +147,7 @@ function Games() {
     </Shell>
   );
 }
-function RunnerGame({ words }: { words: QuizWord[] }) {
+function RunnerGame({ words }: { words: Word[] }) {
   const [phase, setPhase] = useState<"intro" | "playing" | "ended">("intro");
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
@@ -184,7 +184,7 @@ function RunnerGame({ words }: { words: QuizWord[] }) {
         } else {
           feedback("complete");
           setPhase("ended");
-          send(s.score, key.current);
+          send(s.score, key.current, { won: false, stage: 1, words: practised(s.log, words) });
         }
       }
       const gate = currentGate(s);
@@ -324,7 +324,7 @@ function RunnerGame({ words }: { words: QuizWord[] }) {
     </div>
   );
 }
-function GlideGame({ words }: { words: QuizWord[] }) {
+function GlideGame({ words }: { words: Word[] }) {
   const [phase, setPhase] = useState<"intro" | "playing" | "ended">("intro");
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
@@ -371,11 +371,11 @@ function GlideGame({ words }: { words: QuizWord[] }) {
       for (const event of stepGlide(s, dt)) {
         feedback(event === "home" ? "complete" : "land");
         setPhase("ended");
-        send(s.score, key.current);
+        send(s.score, key.current, { won: false, stage: 1, words: practised(s.log, words) });
       }
       sync();
     },
-    [send, sync],
+    [send, sync, words],
   );
   const snapshot = useCallback(() => sim.current && { ...sim.current }, []);
   useDebugHook(step, snapshot);

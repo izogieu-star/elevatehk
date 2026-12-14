@@ -50,6 +50,13 @@
       "when": 1797198644734,
       "tag": "0006_wordquest_study_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797206304669,
+      "tag": "0007_wordquest_memory_engine_and_chapters",
+      "breakpoints": true
     }
   ]
 }

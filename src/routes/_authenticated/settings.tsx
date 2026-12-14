@@ -3,8 +3,13 @@ import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { accountOptions, statsOf } from "@/lib/quest-queries";
-import { savePreferences, deleteAccount, updateBoardProfile } from "@/lib/quest.functions";
-import { INTERESTS } from "@/lib/quest-rules";
+import {
+  savePreferences,
+  deleteAccount,
+  updateBoardProfile,
+  saveReminder,
+} from "@/lib/quest.functions";
+import { INTERESTS, REMINDER_DEFAULT_TIME } from "@/lib/quest-rules";
 import { supabase } from "@/integrations/supabase/client";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
@@ -43,6 +48,12 @@ function Settings() {
         query.invalidateQueries({ queryKey: ["quest-account"] }),
         query.invalidateQueries({ queryKey: ["quest-board"] }),
       ]),
+  });
+  const [remindAt, setRemindAt] = useState(p.reminder_time ?? REMINDER_DEFAULT_TIME);
+  const remind = useServerFn(saveReminder);
+  const reminder = useMutation({
+    mutationFn: remind,
+    onSuccess: () => query.invalidateQueries({ queryKey: ["quest-account"] }),
   });
   const deletion = useMutation({
     mutationFn: remove,
@@ -140,6 +151,47 @@ function Settings() {
           </button>
         </div>
         <ErrorNotice error={boardChange.error} />
+      </div>
+      <div className="panel settings-panel" style={{ marginTop: 25 }}>
+        <h2>Review reminder</h2>
+        <p style={{ marginTop: 13 }}>
+          Off unless you turn it on. When words are ready for review, a small note appears on your
+          Today page after the time you choose, at most once a day. Nothing is sent to your phone or
+          email.
+        </p>
+        <div className="choice-row">
+          <button
+            className={`choice ${p.reminder_on ? "" : "active"}`}
+            aria-pressed={!p.reminder_on}
+            disabled={reminder.isPending}
+            onClick={() => reminder.mutate({ data: { on: false, time: remindAt } })}
+          >
+            Reminder off
+          </button>
+          <button
+            className={`choice ${p.reminder_on ? "active" : ""}`}
+            aria-pressed={p.reminder_on}
+            disabled={reminder.isPending}
+            onClick={() => reminder.mutate({ data: { on: true, time: remindAt } })}
+          >
+            Reminder on
+          </button>
+        </div>
+        <div className="field" style={{ maxWidth: 220 }}>
+          <label htmlFor="reminder-time">Remind me after</label>
+          <input
+            id="reminder-time"
+            type="time"
+            value={remindAt}
+            onChange={(e) => {
+              const time = e.target.value;
+              if (!/^\d{2}:\d{2}$/.test(time)) return;
+              setRemindAt(time);
+              if (p.reminder_on) reminder.mutate({ data: { on: true, time } });
+            }}
+          />
+        </div>
+        <ErrorNotice error={reminder.error} />
       </div>
       <div className="panel settings-panel" style={{ marginTop: 25 }}>
         <h2>Sound and vibration</h2>

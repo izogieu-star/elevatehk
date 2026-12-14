@@ -48,6 +48,14 @@ export default function MatchGame({
         score: s.score,
         stage: 1,
         bestRun: s.bestCombo,
+        ...(s.outcome !== "matching"
+          ? {
+              words: s.words.flatMap((w, i) => {
+                const t = s.tally[i];
+                return t && t.hits + t.misses > 0 ? [{ id: w.id, ok: t.misses === 0 }] : [];
+              }),
+            }
+          : {}),
       }),
       view: (s) => ({
         seconds: Math.ceil(s?.left ?? MATCH.DURATION),

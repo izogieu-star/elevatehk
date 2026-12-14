@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  nextReview,
   hkDay,
   learningEligible,
   countWords,
@@ -10,25 +9,6 @@ import {
   gameReward,
 } from "@/lib/quest-rules";
 describe("WordQuest learning rules", () => {
-  it("brings a wrong word back tomorrow and resets its stage", () => {
-    expect(nextReview(false, 3, "2026-12-12", "2026-12-13")).toEqual({
-      stage: 0,
-      due_date: "2026-12-14",
-      last_reviewed: "2026-12-13",
-      correct: false,
-    });
-  });
-  it("spaces successful reviews over 1, 3, 7 and 14 days", () => {
-    expect([0, 1, 2, 3].map((s) => nextReview(true, s, null, "2026-12-13").due_date)).toEqual([
-      "2026-12-14",
-      "2026-12-16",
-      "2026-12-20",
-      "2026-12-27",
-    ]);
-  });
-  it("does not advance several stages from same-day replay", () => {
-    expect(nextReview(true, 2, "2026-12-13", "2026-12-13").stage).toBe(2);
-  });
   it("uses Hong Kong dates across the UTC midnight boundary", () => {
     expect(hkDay(new Date("2026-12-13T16:01:00Z"))).toBe("2026-12-14");
   });

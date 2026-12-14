@@ -3,8 +3,9 @@ import { ArrowRight, ArrowUp, Check, Gem, Lock, Mountain, RotateCcw } from "luci
 import { useState } from "react";
 import type { Account } from "@/lib/quest-queries";
 import {
-  PATH_STEPS,
-  SECTION_WORDS,
+  CHAPTERS,
+  PATH_LENGTH,
+  chapterOf,
   climbPosition,
   standingStone,
   wordsFound,
@@ -16,7 +17,7 @@ function previewPosition() {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
   const value = new URLSearchParams(window.location.search).get("climb");
   const n = value === null ? NaN : Number(value);
-  return Number.isInteger(n) && n >= 0 && n <= PATH_STEPS.length ? n : null;
+  return Number.isInteger(n) && n >= 0 && n <= PATH_LENGTH ? n : null;
 }
 const KIND = {
   meet: "New words",
@@ -29,15 +30,17 @@ const KIND = {
  * in the 3D view or in the row of stones; stones above stay hidden until they are reached.
  */
 export function ClimbPanel({ account }: { account: Account }) {
-  const position = previewPosition() ?? climbPosition(account.steps);
-  const top = Math.min(position, PATH_STEPS.length - 1);
+  const chapter = chapterOf(account.profile.chapter);
+  const section = CHAPTERS.indexOf(chapter) + 1;
+  const position = previewPosition() ?? climbPosition(account.steps, chapter);
+  const top = Math.min(position, PATH_LENGTH - 1);
   const [picked, setPicked] = useState<number | null>(null);
   const selected = picked !== null && picked <= top ? picked : top;
-  const finished = position >= PATH_STEPS.length;
+  const finished = position >= PATH_LENGTH;
   const atSummit = finished && picked === null;
-  const step = PATH_STEPS[selected];
+  const step = chapter.steps[selected];
   const replay = selected < position;
-  const found = wordsFound(position);
+  const found = wordsFound(position, chapter);
   const pick = (index: number) => {
     if (index > top) return;
     feedback("tap");
@@ -47,18 +50,20 @@ export function ClimbPanel({ account }: { account: Account }) {
     <section className="climb-panel" aria-labelledby="climb-title">
       <div className="climb-view">
         <Staircase
+          key={chapter.id}
           userId={account.profile.id}
+          chapter={chapter.id}
           position={position}
           stand={atSummit ? position : standingStone(selected, position)}
           onSelect={pick}
         />
         <div className="climb-copy">
           <span className="quest-label">
-            <Mountain size={14} /> SECTION 1 · OUR DIGITAL WORLD
+            <Mountain size={14} /> SECTION {section} · {chapter.title.toUpperCase()}
           </span>
           {atSummit || !step ? (
             <>
-              <h2 id="climb-title">You reached the top of Section 1.</h2>
+              <h2 id="climb-title">You reached the top of Section {section}.</h2>
               <p>Every stone climbed. Tap any stone to play it again and keep your words strong.</p>
               <Link to="/learn" search={{ review: true }} className="primary-button">
                 Review your words <ArrowRight size={17} />
@@ -67,7 +72,7 @@ export function ClimbPanel({ account }: { account: Account }) {
           ) : (
             <>
               <h2 id="climb-title">
-                Stone {selected + 1} of {PATH_STEPS.length}
+                Stone {selected + 1} of {PATH_LENGTH}
                 <br />
                 {step.title}
               </h2>
@@ -92,18 +97,18 @@ export function ClimbPanel({ account }: { account: Account }) {
               )}
             </>
           )}
-          <p className="found-row" aria-label={`${found} of ${SECTION_WORDS} words found`}>
-            {Array.from({ length: SECTION_WORDS }, (_, i) => (
+          <p className="found-row" aria-label={`${found} of ${chapter.size} words found`}>
+            {Array.from({ length: chapter.size }, (_, i) => (
               <Gem key={i} size={15} className={i < found ? "found" : ""} aria-hidden="true" />
             ))}
             <span>
-              {found} of {SECTION_WORDS} words found
+              {found} of {chapter.size} words found
             </span>
           </p>
         </div>
       </div>
       <ol className="stone-row" aria-label="Stones in this section">
-        {PATH_STEPS.map((s, i) => {
+        {chapter.steps.map((s, i) => {
           const state = i < position ? "done" : i === position ? "current" : "locked";
           return (
             <li key={s.id}>

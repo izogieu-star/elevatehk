@@ -14,28 +14,34 @@ import {
   Lock,
 } from "lucide-react";
 import { accountOptions, contentOptions, statsOf, type Word } from "@/lib/quest-queries";
-import { completeQuiz, completeStep, personalizedExample } from "@/lib/quest.functions";
-import { hkDay, mastery, matchesAnswer } from "@/lib/quest-rules";
+import { completeStep, personalizedExample, setChapter } from "@/lib/quest.functions";
+import { matchesAnswer } from "@/lib/quest-rules";
+import { memoryOf, strength } from "@/lib/memoryEngine";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
 import { feedback as play, speak } from "@/lib/feedback";
 import {
   canPlay,
+  chapterOf,
+  chapterWords,
   climbPosition,
+  foundWords,
   stepWords,
-  wordsFound,
-  MATCH_GOAL,
-  PATH_STEPS,
-  SECTION_WORDS,
+  CHAPTERS,
+  PATH_LENGTH,
+  type Chapter,
 } from "@/lib/quest-path";
 import { Celebration } from "@/components/quest/celebrate";
 import { ClimbPanel } from "@/components/quest/climb";
 import { Staircase } from "@/components/quest/staircase";
 import MatchGame from "@/components/quest/games/match";
+import { ReviewSession } from "@/components/quest/review-session";
+import { MemoryStats } from "@/components/quest/memory-stats";
+import type { Account } from "@/lib/quest-queries";
 export const Route = createFileRoute("/_authenticated/learn")({
   validateSearch: z.object({ step: z.number().optional(), review: z.boolean().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
-  head: () => pageHead("Our digital world"),
+  head: () => pageHead("Learn new words"),
   errorComponent: ({ error }) => (
     <p className="error-notice">
       {error instanceof Error ? error.message : "Lessons could not load."}
@@ -51,14 +57,12 @@ function Learn() {
   const { data: account } = useSuspenseQuery(accountOptions());
   const stats = statsOf(account);
   const search = Route.useSearch();
-  const position = climbPosition(account.steps);
-  // Only words already uncovered on the staircase are ever shown or used as choices.
-  const found = content.words.slice(0, wordsFound(position));
+  const chapter = chapterOf(account.profile.chapter);
+  const position = climbPosition(account.steps, chapter);
+  // Only words already uncovered on a staircase are ever shown or used as choices.
+  const found = foundWords(content.words, account.steps);
   const index = (search.step ?? 0) - 1;
-  const step = canPlay(index, position) ? PATH_STEPS[index] : undefined;
-  const due = found.filter((w) =>
-    account.reviews.some((r) => r.word_id === w.id && r.due_date <= hkDay()),
-  );
+  const step = canPlay(index, position) ? chapter.steps[index] : undefined;
   return (
     <Shell active="Learn" signedIn xp={stats.xp} streak={stats.streak}>
       {search.review ? (
@@ -66,44 +70,41 @@ function Learn() {
           <SectionTitle
             eyebrow="A LITTLE REFRESHER"
             title="Words worth another look."
-            description="Bring yesterday’s words into today."
+            description="Words come back just before they fade, so a few minutes is enough."
           />
           <BackToStairs />
-          {due.length ? (
-            <ReviewRound words={due} pool={found} />
-          ) : (
-            <div className="panel">
-              <CheckCircle2 size={32} />
-              <h2 style={{ marginTop: 15 }}>All caught up.</h2>
-              <p style={{ marginTop: 12 }}>
-                No words are due for review yet. Keep climbing and we’ll bring words back at the
-                right time.
-              </p>
-              <Link to="/learn" className="primary-button" style={{ marginTop: 20 }}>
-                Back to the staircase <ArrowRight size={17} />
-              </Link>
-            </div>
-          )}
+          <ReviewSession words={found} />
         </>
       ) : step ? (
         <>
           <SectionTitle
-            eyebrow={`STONE ${index + 1} OF ${PATH_STEPS.length} · OUR DIGITAL WORLD`}
+            eyebrow={`STONE ${index + 1} OF ${PATH_LENGTH} · ${chapter.title.toUpperCase()}`}
             title={step.title}
             description={step.detail}
           />
           <BackToStairs />
-          <StepRunner key={step.id} index={index} words={content.words} pool={found} />
+          <StepRunner
+            key={step.id}
+            index={index}
+            chapter={chapter}
+            words={content.words}
+            pool={found}
+          />
         </>
       ) : (
         <>
           <SectionTitle
-            eyebrow="VOCABULARY · TECHNOLOGY"
-            title="Our digital world."
+            eyebrow={`VOCABULARY · ${chapter.topic.toUpperCase()}`}
+            title={`${chapter.title}.`}
             description="Climb a stone, uncover a few words. What’s higher up stays hidden until you get there."
           />
-          <ClimbPanel account={account} />
-          <WordCollection words={found} />
+          <ChapterPicker account={account} />
+          <ClimbPanel key={chapter.id} account={account} />
+          <WordCollection
+            words={chapterWords(found, chapter)}
+            hidden={chapter.size - chapterWords(found, chapter).length}
+            all={found}
+          />
           <Link to="/writing" className="bonus-quest">
             <span className="activity-icon peach">
               <PencilLine size={22} />
@@ -120,6 +121,49 @@ function Learn() {
     </Shell>
   );
 }
+/** Each chapter is its own staircase. Switching keeps the progress on every one of them. */
+function ChapterPicker({ account }: { account: Account }) {
+  const change = useServerFn(setChapter);
+  const query = useQueryClient();
+  const swap = useMutation({
+    mutationFn: change,
+    onSuccess: () => query.invalidateQueries({ queryKey: ["quest-account"] }),
+  });
+  const active = chapterOf(account.profile.chapter);
+  return (
+    <>
+      <nav className="chapter-row" aria-label="Chapters">
+        {CHAPTERS.map((c, i) => {
+          const at = climbPosition(account.steps, c);
+          return (
+            <button
+              key={c.id}
+              className={`chapter-chip ${c.id === active.id ? "active" : ""}`}
+              aria-pressed={c.id === active.id}
+              disabled={swap.isPending}
+              onClick={() => {
+                if (c.id === active.id) return;
+                play("tap");
+                swap.mutate({ data: { chapter: c.id } });
+              }}
+            >
+              <span className="tiny-tag">SECTION {i + 1}</span>
+              <b>{c.title}</b>
+              <small>
+                {at >= PATH_LENGTH
+                  ? "Every stone climbed"
+                  : at
+                    ? `${at} of ${PATH_LENGTH} stones`
+                    : "Not started"}
+              </small>
+            </button>
+          );
+        })}
+      </nav>
+      <ErrorNotice error={swap.error} />
+    </>
+  );
+}
 function BackToStairs() {
   return (
     <Link to="/learn" className="text-button game-back">
@@ -129,12 +173,14 @@ function BackToStairs() {
   );
 }
 /** The words the learner has uncovered so far, with how strong each one is. The rest stay hidden. */
-function WordCollection({ words }: { words: Word[] }) {
+function WordCollection({ words, hidden, all }: { words: Word[]; hidden: number; all: Word[] }) {
   const { data: account } = useSuspenseQuery(accountOptions());
-  const hidden = SECTION_WORDS - words.length;
   return (
     <section className="panel word-collection" aria-labelledby="collection-title">
-      <h2 id="collection-title">My word collection</h2>
+      <div className="collection-head">
+        <h2 id="collection-title">My word collection</h2>
+        <MemoryStats words={all} reviews={account.reviews} />
+      </div>
       <p>
         {words.length
           ? "Every word you uncover lands here. Play stones again to make them stronger."
@@ -142,8 +188,7 @@ function WordCollection({ words }: { words: Word[] }) {
       </p>
       <ul>
         {words.map((w) => {
-          const review = account.reviews.find((r) => r.word_id === w.id);
-          const m = mastery(review?.stage ?? 0, review?.correct ?? true);
+          const m = strength(memoryOf(account.reviews.find((r) => r.word_id === w.id)));
           return (
             <li key={w.id}>
               <button
@@ -175,9 +220,19 @@ function WordCollection({ words }: { words: Word[] }) {
     </section>
   );
 }
-function StepRunner({ index, words, pool }: { index: number; words: Word[]; pool: Word[] }) {
-  const step = PATH_STEPS[index]!;
-  const mine = stepWords(index, words);
+function StepRunner({
+  index,
+  chapter,
+  words,
+  pool,
+}: {
+  index: number;
+  chapter: Chapter;
+  words: Word[];
+  pool: Word[];
+}) {
+  const step = chapter.steps[index]!;
+  const mine = stepWords(index, words, chapter);
   const finish = useServerFn(completeStep);
   const [checking, setChecking] = useState(false);
   const submit = (answers: Answer[]) => finish({ data: { step: step.id, answers } });
@@ -187,7 +242,7 @@ function StepRunner({ index, words, pool }: { index: number; words: Word[]; pool
         <MatchGame
           words={mine}
           step={step.id}
-          goal={MATCH_GOAL[step.id]}
+          goal={step.goal ?? 10}
           after={<StepLinks index={index} />}
         />
       </div>
@@ -208,7 +263,7 @@ function StepRunner({ index, words, pool }: { index: number; words: Word[]; pool
 function StepLinks({ index }: { index: number }) {
   const { data: account } = useSuspenseQuery(accountOptions());
   const next = index + 1;
-  const open = canPlay(next, climbPosition(account.steps));
+  const open = canPlay(next, climbPosition(account.steps, chapterOf(account.profile.chapter)));
   return (
     <div className="button-row">
       {open && (
@@ -253,6 +308,13 @@ function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
           </p>
           <p>{w.meaning}</p>
           <p className="example">“{example ?? w.example}”</p>
+          {w.collocations.length > 0 && (
+            <p className="tile-row" aria-label="Often seen as">
+              {w.collocations.map((c) => (
+                <span key={c}>{c}</span>
+              ))}
+            </p>
+          )}
           <div className="button-row">
             <button className="secondary-button" onClick={() => speak(w.word)}>
               <Volume2 size={14} /> Hear it
@@ -318,17 +380,6 @@ function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
     </div>
   );
 }
-function ReviewRound({ words, pool }: { words: Word[]; pool: Word[] }) {
-  const review = useServerFn(completeQuiz);
-  return (
-    <WordPractice
-      words={words}
-      pool={pool}
-      mode="meaning"
-      submit={(answers) => review({ data: { answers } })}
-    />
-  );
-}
 /**
  * One round of questions. `index` is the staircase stone being played; without it the round
  * is a review. Wrong words come back once more at the end of the round.
@@ -392,7 +443,12 @@ function WordPractice({
       <div className="word-stage panel round-done">
         <Celebration burst={burst} />
         {index !== undefined && save.data && (
-          <Staircase userId={account.profile.id} position={climbPosition(account.steps)} compact />
+          <Staircase
+            userId={account.profile.id}
+            chapter={chapterOf(account.profile.chapter).id}
+            position={climbPosition(account.steps, chapterOf(account.profile.chapter))}
+            compact
+          />
         )}
         <CheckCircle2 size={38} className="text-primary" />
         <h2 style={{ marginTop: 18 }}>
@@ -538,6 +594,7 @@ function WordPractice({
             {feedback
               ? "That’s it! Nicely done."
               : `Not quite. The answer is “${mode === "meaning" ? w.meaning : w.word}”. We’ll try this word again.`}
+            {w.usage_tip && <span>Tip: {w.usage_tip}</span>}
           </div>
         )}
       </div>

@@ -2,6 +2,17 @@
 export type QuizWord = { word: string; meaning: string };
 export type Question = { prompt: string; options: string[]; answer: number };
 export type Rng = () => number;
+/** One answered question: the word that was asked for, and whether it was got right. */
+export type Asked = { word: string; ok: boolean };
+/** Each practised word once, with whether it was got right every time it came up. */
+export function practised(log: readonly Asked[], words: readonly { id: string; word: string }[]) {
+  const seen = new Map<string, boolean>();
+  for (const a of log) {
+    const id = words.find((w) => w.word === a.word)?.id;
+    if (id) seen.set(id, (seen.get(id) ?? true) && a.ok);
+  }
+  return [...seen].map(([id, ok]) => ({ id, ok }));
+}
 export function mulberry32(seed: number): Rng {
   let a = seed >>> 0;
   return () => {

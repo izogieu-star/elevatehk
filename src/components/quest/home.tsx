@@ -25,16 +25,29 @@ import { Shell } from "./shell";
 import { ClimbPanel } from "./climb";
 import type { Account } from "@/lib/quest-queries";
 import { statsOf } from "@/lib/quest-queries";
-import { hkDay } from "@/lib/quest-rules";
-import { SECTION_WORDS, climbPosition, wordsFound } from "@/lib/quest-path";
+import { chapterOf, climbPosition, wordsFound } from "@/lib/quest-path";
+import { memoryOf } from "@/lib/memoryEngine";
+import { dueWords } from "@/lib/sessionBuilder";
+import { ReviewReminder } from "./reminder";
+import { useEffect, useState } from "react";
 export function Home({ account }: { account?: Account }) {
   const session = useQuestSession();
   const stats = statsOf(account);
   const goal = account?.profile.daily_goal ?? 15;
   const days = ["M", "T", "W", "T", "F", "S", "S"];
   const signed = !!account;
-  const due = account?.reviews.filter((r) => r.due_date <= hkDay()).length ?? 0;
-  const found = wordsFound(climbPosition(account?.steps ?? []));
+  // Which words are due depends on the time now, read once the page is on the learner's device.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
+  const due =
+    account && now !== null
+      ? dueWords(
+          account.reviews.map((r) => ({ id: r.word_id, memory: memoryOf(r) })),
+          now,
+        ).length
+      : 0;
+  const chapter = chapterOf(account?.profile.chapter);
+  const found = wordsFound(climbPosition(account?.steps ?? [], chapter), chapter);
   const quests = [
     {
       label: "Climb or replay one stone",
@@ -79,10 +92,11 @@ export function Home({ account }: { account?: Account }) {
           </Link>
         </div>
       )}
+      {account && <ReviewReminder account={account} due={due} />}
       <div className="home-columns">
         <div className="home-left">
           {account ? (
-            <ClimbPanel account={account} />
+            <ClimbPanel key={chapter.id} account={account} />
           ) : (
             <section className="daily-quest">
               <img
@@ -139,16 +153,16 @@ export function Home({ account }: { account?: Account }) {
                   <span className="tiny-tag">VOCABULARY</span>
                   <ArrowUpRight size={17} />
                 </div>
-                <h3>Our digital world</h3>
+                <h3>{chapter.title}</h3>
                 <p>Hidden words, uncovered a few at a time as you climb.</p>
                 <div className="lesson-bottom">
                   <span>
-                    {found} of {SECTION_WORDS} found <span>·</span> 2 min a stone
+                    {found} of {chapter.size} found <span>·</span> 2 min a stone
                   </span>
                   <span className="reward">+20 XP</span>
                 </div>
                 <div className="card-progress">
-                  <span style={{ width: `${(found / SECTION_WORDS) * 100}%` }} />
+                  <span style={{ width: `${(found / chapter.size) * 100}%` }} />
                 </div>
               </Link>
               <Link to="/writing" className="lesson-card">

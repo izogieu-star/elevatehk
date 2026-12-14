@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useRef, useState, type ReactNode } from "react";
-import { PATH_STEPS } from "@/lib/quest-path";
+import { DEFAULT_CHAPTER, PATH_LENGTH } from "@/lib/quest-path";
 import { Celebration } from "./celebrate";
 const Scene = lazy(() => import("@/game/scene/staircase-scene"));
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -34,18 +34,21 @@ function lastSeen(key: string, position: number) {
  */
 export function Staircase({
   userId,
+  chapter,
   position,
   stand = position,
   onSelect,
   compact = false,
 }: {
   userId: string;
+  /** Each chapter remembers its own last-seen stone on this device. */
+  chapter: string;
   position: number;
   stand?: number;
   onSelect?: (step: number) => void;
   compact?: boolean;
 }) {
-  const key = `wq-climb:${userId}`;
+  const key = `wq-climb:${userId}${chapter === DEFAULT_CHAPTER ? "" : `:${chapter}`}`;
   const [from] = useState(() => lastSeen(key, position));
   const seen = useRef(from);
   const [ready, setReady] = useState(false);
@@ -69,7 +72,7 @@ export function Staircase({
     <div
       className={`climb-stage ${compact ? "compact" : ""}`}
       role="img"
-      aria-label={`A floating stone staircase rising into the sky. You have climbed ${position} of ${PATH_STEPS.length} stones${stand < position ? ` and are standing on stone ${stand}` : ""}.`}
+      aria-label={`A floating stone staircase rising into the sky. You have climbed ${position} of ${PATH_LENGTH} stones${stand < position ? ` and are standing on stone ${stand}` : ""}.`}
       data-scene-ready={ready ? "1" : undefined}
       data-stone={stand}
     >

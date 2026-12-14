@@ -1,5 +1,5 @@
 // Skyward Glide rules. Pure TypeScript: right answers lift the bird, time pulls it down.
-import { makeQuestion, type Question, type QuizWord, type Rng } from "./questions";
+import { makeQuestion, type Asked, type Question, type QuizWord, type Rng } from "./questions";
 export const GLIDE = {
   JOURNEY: 60,
   START_ALTITUDE: 0.62,
@@ -20,6 +20,8 @@ export type GlideState = {
   score: number;
   correct: number;
   answered: number;
+  /** Every question answered this round, for the word memory. */
+  log: Asked[];
   boost: number;
   question: Question;
   outcome: "flying" | "home" | "resting";
@@ -32,6 +34,7 @@ export function createGlide(words: readonly QuizWord[], rng: Rng): GlideState {
     score: 0,
     correct: 0,
     answered: 0,
+    log: [],
     boost: 0,
     question: makeQuestion(words, rng),
     outcome: "flying",
@@ -47,6 +50,7 @@ export function answerGlide(
   const right = choice === s.question.answer;
   const asked = s.question.options[s.question.answer];
   s.answered++;
+  s.log.push({ word: asked ?? "", ok: right });
   if (right) {
     s.correct++;
     s.score = Math.min(GLIDE.MAX_SCORE, s.score + GLIDE.POINTS);

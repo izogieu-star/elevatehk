@@ -265,6 +265,7 @@ export type Database = {
       profiles: {
         Row: {
           age_band: string | null
+          chapter: string
           consent_status: string
           created_at: string
           daily_goal: number
@@ -272,11 +273,15 @@ export type Database = {
           interests: string[]
           nickname: string | null
           onboarded: boolean
+          reminder_on: boolean
+          reminder_seen: string | null
+          reminder_time: string | null
           show_on_boards: boolean
         }
         ComputedFields: never
         Insert: {
           age_band?: string | null
+          chapter?: string
           consent_status?: string
           created_at?: string
           daily_goal?: number
@@ -284,10 +289,14 @@ export type Database = {
           interests?: string[]
           nickname?: string | null
           onboarded?: boolean
+          reminder_on?: boolean
+          reminder_seen?: string | null
+          reminder_time?: string | null
           show_on_boards?: boolean
         }
         Update: {
           age_band?: string | null
+          chapter?: string
           consent_status?: string
           created_at?: string
           daily_goal?: number
@@ -295,6 +304,9 @@ export type Database = {
           interests?: string[]
           nickname?: string | null
           onboarded?: boolean
+          reminder_on?: boolean
+          reminder_seen?: string | null
+          reminder_time?: string | null
           show_on_boards?: boolean
         }
         Relationships: []
@@ -334,27 +346,51 @@ export type Database = {
       }
       word_reviews: {
         Row: {
+          attempts: number
           correct: boolean
           due_date: string
+          half_life: number | null
           last_reviewed: string | null
+          last_strong_day: string | null
+          misses: number
+          recall_count: number
+          recall_ms: number
+          reviewed_at: string | null
           stage: number
+          strong_days: number
           user_id: string
           word_id: string
         }
         ComputedFields: never
         Insert: {
+          attempts?: number
           correct?: boolean
           due_date: string
+          half_life?: number | null
           last_reviewed?: string | null
+          last_strong_day?: string | null
+          misses?: number
+          recall_count?: number
+          recall_ms?: number
+          reviewed_at?: string | null
           stage?: number
+          strong_days?: number
           user_id: string
           word_id: string
         }
         Update: {
+          attempts?: number
           correct?: boolean
           due_date?: string
+          half_life?: number | null
           last_reviewed?: string | null
+          last_strong_day?: string | null
+          misses?: number
+          recall_count?: number
+          recall_ms?: number
+          reviewed_at?: string | null
           stage?: number
+          strong_days?: number
           user_id?: string
           word_id?: string
         }
@@ -399,33 +435,51 @@ export type Database = {
       }
       words: {
         Row: {
+          antonyms: string[]
+          cloze: string | null
+          collocations: string[]
+          difficulty: number | null
           example: string
           gloss: string
           id: string
           meaning: string
           part: string
           position: number
+          synonyms: string[]
+          usage_tip: string | null
           word: string
           word_set_id: string
         }
         ComputedFields: never
         Insert: {
+          antonyms?: string[]
+          cloze?: string | null
+          collocations?: string[]
+          difficulty?: number | null
           example: string
           gloss: string
           id: string
           meaning: string
           part: string
           position: number
+          synonyms?: string[]
+          usage_tip?: string | null
           word: string
           word_set_id: string
         }
         Update: {
+          antonyms?: string[]
+          cloze?: string | null
+          collocations?: string[]
+          difficulty?: number | null
           example?: string
           gloss?: string
           id?: string
           meaning?: string
           part?: string
           position?: number
+          synonyms?: string[]
+          usage_tip?: string | null
           word?: string
           word_set_id?: string
         }

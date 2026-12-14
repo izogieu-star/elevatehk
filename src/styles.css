@@ -3475,3 +3475,183 @@ a.climb-step:hover {
     animation: none;
   }
 }
+/* Chapters, review sessions, memory stats and the review reminder */
+.chapter-row {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.chapter-chip {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 3px;
+  min-width: 150px;
+  padding: 11px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  background: var(--card);
+  transition: transform 0.12s ease;
+}
+.chapter-chip b {
+  font-size: 13px;
+}
+.chapter-chip small {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.chapter-chip.active {
+  border-color: var(--primary);
+  background: var(--sage);
+}
+.chapter-chip:not(.active):active {
+  transform: translateY(2px);
+}
+.collection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stats-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--muted-foreground);
+}
+.session-intro {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.session-intro > svg {
+  color: var(--primary);
+}
+.answer-feedback > span {
+  display: block;
+}
+.answer-feedback > span + span,
+.answer-feedback > span:not(:first-child) {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tile-row span {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--background);
+}
+.memory-drawer {
+  overflow-y: auto;
+}
+.memory-drawer h3 {
+  margin-top: 22px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.memory-figures {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.memory-figures > div {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.memory-figures dt {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.memory-figures dd {
+  margin-top: 3px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.memory-figures small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.memory-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  list-style: none;
+}
+.memory-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.memory-list b {
+  overflow-wrap: anywhere;
+}
+.memory-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.memory-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--primary);
+}
+.memory-value {
+  text-align: right;
+  font-weight: 700;
+}
+.memory-none {
+  grid-column: 2 / -1;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.reminder-pill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 12px;
+}
+.reminder-pill > svg {
+  color: var(--primary);
+}
+.reminder-pill a {
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--sage);
+}
+.reminder-pill button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+}
