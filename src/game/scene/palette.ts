@@ -76,3 +76,9 @@ export const TABLET = {
   wrong: "#f4d3cc",
   edge: "#3f8f7f",
 } as const;
+/** Star Weave: the line drawn between letters and the stars each word lights. */
+export const THREAD = {
+  line: "#b8862b",
+  dim: "#ffffff",
+  lit: "#f2c14e",
+} as const;

@@ -307,9 +307,17 @@ describe("Word Match", () => {
   });
 });
 describe("games hall", () => {
-  it("lists the three word games and the three sky missions, and nothing else", () => {
-    expect(GAMES.map((g) => g.id)).toEqual(["runner", "glide", "match", "rain", "tram", "lantern"]);
-    expect(MISSION_GAMES).toEqual(["rain", "tram", "lantern"]);
+  it("lists the three word games and the four sky missions, and nothing else", () => {
+    expect(GAMES.map((g) => g.id)).toEqual([
+      "runner",
+      "glide",
+      "match",
+      "rain",
+      "tram",
+      "lantern",
+      "weave",
+    ]);
+    expect(MISSION_GAMES).toEqual(["rain", "tram", "lantern", "weave"]);
   });
 });
 describe("mission rewards", () => {

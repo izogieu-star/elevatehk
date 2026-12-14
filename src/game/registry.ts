@@ -54,6 +54,15 @@ export const GAMES = [
     kind: "mission",
     track: "secondary",
   },
+  {
+    id: "weave",
+    title: "Star Weave",
+    mission: "Draw a line through the letters to weave words and light the constellations.",
+    skills: ["Vocabulary", "Spelling"],
+    seconds: 90,
+    kind: "mission",
+    track: "secondary",
+  },
 ] as const;
 export type GameId = (typeof GAMES)[number]["id"];
 export const GAME_IDS = GAMES.map((g) => g.id) as [GameId, ...GameId[]];

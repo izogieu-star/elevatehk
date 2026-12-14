@@ -4420,3 +4420,76 @@ a.climb-step:hover {
 .round-done:has(.angel-cheer) .stats-trigger {
   margin-inline: auto;
 }
+/* Star Weave */
+.game-card.weave {
+  background: linear-gradient(170deg, var(--sky-deep) 0%, var(--card) 62%);
+}
+.mission-weave .game-stage {
+  background: linear-gradient(180deg, var(--lavender) 0%, var(--sky) 55%, var(--dawn) 100%);
+  cursor: grab;
+}
+.mission-weave .game-stage canvas {
+  touch-action: none;
+}
+.weave-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  min-height: 34px;
+}
+.weave-slots span {
+  display: inline-flex;
+  gap: 3px;
+}
+.weave-slots i {
+  width: 26px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 2px solid color-mix(in oklch, var(--primary) 30%, transparent);
+  background: var(--card);
+  color: var(--gold-ink-deep);
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+.weave-slots .found i {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  animation: pop-in 0.3s ease both;
+}
+.weave-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.weave-tools .secondary-button {
+  min-height: 44px;
+}
+.weave-bonus {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-ink-deep);
+  margin-left: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .weave-slots .found i {
+    animation: none;
+  }
+}
+@media (max-width: 380px) {
+  .weave-slots i {
+    width: 22px;
+    height: 28px;
+    font-size: 14px;
+  }
+}

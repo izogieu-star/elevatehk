@@ -69,3 +69,4 @@ use the editor.
 - Keep synonym/opposite question rules in `src/lib/wordPairs.ts` and check answers with `rightAnswer`/`pairMatches` on both device and server; pair answers never reach `remember()`, so they cannot move a word's schedule.
 - Keep who the guides are and what they say in `src/lib/guides.ts` (pure, lines of a few words) and draw them only through `Guide`/`AngelCheer` in `src/components/quest/guide.tsx`, so every round and finish screen stays consistent.
 - Put explanatory copy behind `InfoTip` (`src/components/quest/info-tip.tsx`) instead of on the page, so screens stay light and tips behave the same on tap and hover.
+- Add a new game id to the `game_scores` and `game_progress` name checks when listing it in the registry, or its scores cannot save.

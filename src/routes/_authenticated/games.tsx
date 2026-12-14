@@ -14,6 +14,7 @@ import {
   Layers,
   Lock,
   Pause,
+  Sparkles,
   TramFront,
   Play,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import RainGame from "@/components/quest/games/rain";
 import TramGame from "@/components/quest/games/tram";
 import LanternGame from "@/components/quest/games/lantern";
 import MatchGame from "@/components/quest/games/match";
+import WeaveGame from "@/components/quest/games/weave";
 import { foundWords } from "@/lib/quest-path";
 import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
@@ -48,6 +50,7 @@ const ART = {
   rain: CloudRain,
   tram: TramFront,
   lantern: Lamp,
+  weave: Sparkles,
 };
 export const Route = createFileRoute("/_authenticated/games")({
   validateSearch: z.object({ game: z.string().optional() }),
@@ -90,8 +93,10 @@ function Games() {
             <RainGame />
           ) : selected === "tram" ? (
             <TramGame />
-          ) : (
+          ) : selected === "lantern" ? (
             <LanternGame />
+          ) : (
+            <WeaveGame />
           )}
         </div>
       ) : (

@@ -57,6 +57,13 @@
       "when": 1797206304669,
       "tag": "0007_wordquest_memory_engine_and_chapters",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797220959714,
+      "tag": "0008_allow_star_weave_game",
+      "breakpoints": true
     }
   ]
 }

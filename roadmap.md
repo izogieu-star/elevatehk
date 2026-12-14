@@ -31,5 +31,5 @@
 - [x] Elevate rebrand: app name, official book-and-sword angel mascot, matching logo and browser icon; checked desktop, 390px and 320px branding and all 82 learning tests.
 
 - [x] Stage one: closest-word and opposite questions in new-words stones and review sessions, guides Lyra and Orion, the angel's congratulation on every finish, and a lighter Today and Learn with tap-to-see info.
-- [ ] Stage two: letter-wheel word game (drag lines between letters, harder each level, hint that costs points) — waits for the owner to say go.
+- [x] Stage two: Star Weave, the letter-wheel word game (drag a line through letters, five levels from four to seven letters, hint costing 15 points, shuffle, bonus words); played at 390px, 320px and desktop.
 - [ ] Trim wording on the remaining screens (Games, League, Progress, Settings, writing) — waits for the owner's review of Today and Learn.
