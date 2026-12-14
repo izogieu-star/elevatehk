@@ -24,8 +24,9 @@ import { useQuestSession } from "./session";
 import { Shell } from "./shell";
 import { ClimbPanel } from "./climb";
 import type { Account } from "@/lib/quest-queries";
-import { statsOf } from "@/lib/quest-queries";
-import { chapterOf, climbPosition, wordsFound } from "@/lib/quest-path";
+import { contentOptions, statsOf } from "@/lib/quest-queries";
+import { useQuery } from "@tanstack/react-query";
+import { chapterOf, climbPosition, foundWords, wordsFound } from "@/lib/quest-path";
 import { memoryOf } from "@/lib/memoryEngine";
 import { dueWords } from "@/lib/sessionBuilder";
 import { ReviewReminder } from "./reminder";
@@ -39,10 +40,15 @@ export function Home({ account }: { account?: Account }) {
   // Which words are due depends on the time now, read once the page is on the learner's device.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []);
+  // Only words uncovered on a staircase can be reviewed, so only those are counted as due.
+  const content = useQuery({ ...contentOptions(), enabled: !!account });
   const due =
-    account && now !== null
+    account && content.data && now !== null
       ? dueWords(
-          account.reviews.map((r) => ({ id: r.word_id, memory: memoryOf(r) })),
+          foundWords(content.data.words, account.steps).map((w) => ({
+            id: w.id,
+            memory: memoryOf(account.reviews.find((r) => r.word_id === w.id)),
+          })),
           now,
         ).length
       : 0;

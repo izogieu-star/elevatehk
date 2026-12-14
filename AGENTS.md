@@ -36,7 +36,7 @@ use the editor.
 - Keep learning screens under the Cloud-authenticated route layout; its account eligibility gate prevents pending learners from rendering learning screens.
 - Keep private reads scoped to the authenticated Cloud client; privileged writes must verify learner eligibility before using the generated server-only client.
 - Award XP atomically through `award_learning` with unique daily activity keys so retries cannot duplicate rewards.
-- Keep growing learning content in Cloud tables and read one starter set/task at a time to keep server memory bounded.
+- Keep learning content in Cloud tables; `getContent` reads the whole word bank in one bounded query (it is small), and `src/data/vocabSeed.ts` is only the reviewed source for seeding, never imported by the app, so its text stays out of server memory.
 - Keep AI calls in `quest-ai.server.ts` using the typed Lovable Gateway SDK; the interface calls protected actions and never provides arbitrary prompts or models.
 - Keep parent approval tokens hashed and confirmation atomic; delivery must use managed app email only after sender-domain verification.
 - Keep design colors in semantic tokens in `src/styles.css`; shared learning presentation lives in `src/components/quest`.
@@ -50,11 +50,15 @@ use the editor.
 - Build each mission game (and Word Match) on `useMission` and `MissionLayout` in `src/components/quest/game-frame.tsx` with its screen in `src/components/quest/games`, so clock, pause, result screen and saving behave the same everywhere.
 - Use `src/game/sim/difficulty.ts` for in-round difficulty in every mission game, so the step-up and ease-off rule is defined once.
 - Save mission rounds as activity kind `mission` (word games stay `game`): `learning_stats` counts every kind except `game` toward the streak, and `award_learning` caps both kinds together per day.
-- Define staircase stones only in `PATH_STEPS` (`src/lib/quest-path.ts`); a stone names its kind and its slice of the word set, and the server (`completeStep`, `saveGame` with `step`) accepts a stone only when `canPlay` allows it, so order and replays are enforced in one place.
-- Show or use only words up to `wordsFound(position)` anywhere in the interface (lists, quiz choices, word games), so words above the learner stay hidden.
+- Define chapters and their stones only in `CHAPTERS` (`src/lib/quest-path.ts`); every chapter has `PATH_LENGTH` stones so one staircase scene fits all, a stone names its kind and its slice of the chapter's word set, and the server accepts a stone only when `canPlay` allows it, so order and replays are enforced in one place.
+- Show or use only words from `foundWords(words, steps)` anywhere in the interface (lists, quiz choices, word games), so words above the learner stay hidden.
 - Award a stone through `finishStep`: `vocabulary` the first time, `review` on a replay, keyed by stone id.
-- Keep writing off `PATH_STEPS`; it is a bonus and must never gate climbing or the streak.
+- Keep writing off every chapter's stones; it is a bonus and must never gate climbing or the streak.
 - Leaderboards read only through the `leaderboard` database function, which returns nicknames and scores and checks group membership; nicknames, group names and group codes are generated in `quest-rules.ts`, never typed by learners.
 - Create, join and leave groups only through the server functions after the eligibility check; the tables have read-only policies.
 - Update `game_progress` only through `record_game_progress` from `saveGame`, and only when the round's score row was newly inserted, so retries cannot count a mission twice.
 - `window.__wq.solve()` (development only) plays one right move in a mission game for browser checks.
+- Keep scheduling maths in `src/lib/memoryEngine.ts` and session selection in `src/lib/sessionBuilder.ts` (pure; numbers in `MEMORY` and `SESSION`); answer time is display-only and must never change scheduling, mastery or XP.
+- Write `word_reviews` only through `remember()` in `quest.functions.ts`, once per finished round per word, so answers are never counted twice; choices, hints, retries and word games are weak evidence.
+- Read the clock for due words and reminders in an effect on the learner's device, never during server rendering.
+- Seed words by adding them to `vocabSeed.ts` and running `seedSql()` output as a data change; ids are stable and existing rows are never replaced.

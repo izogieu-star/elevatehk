@@ -171,7 +171,9 @@ describe("review sessions", () => {
       [due("fresh", 4, 1), due("fading", 2, 4), due("gone", 1, 5), { id: "new", memory: null }],
       now,
     );
-    expect(queue.map((q) => q.id)).toEqual(["gone", "fading", "new"]);
+    // "fresh" is not due and stays out; the new word is asked first because it is recognition.
+    expect(queue.map((q) => q.id)).toEqual(["new", "gone", "fading"]);
+    expect(queue.filter((q) => q.mode === "recall").map((q) => q.id)).toEqual(["gone", "fading"]);
   });
   it("adds only a few new words, and only when there is room", () => {
     const fresh = Array.from({ length: 5 }, (_, i) => ({ id: `n${i}`, memory: null }));

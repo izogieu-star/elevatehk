@@ -15,7 +15,10 @@
 - [x] Leaderboards for everyone under made-up nicknames (weekly XP, stones climbed, each game).
 - [x] Private groups joined by a code, with their own leaderboards (owner chose "Both").
 - [ ] Later sky missions: Star Stones, Firefly Trail, Beacon Keeper, Cargo Sort — next round, once the owner has tried the first three.
-- [ ] More word sections above Section 1 (the staircase has one 12-word section) — needs the owner's choice of topics.
+- [x] Three more word chapters (School and community, Everyday transactions, Expressing opinions), each its own staircase.
+- [x] Half-life memory engine, short review sessions (recognition → recall → use), Memory Stats drawer, opt-in in-app review reminder.
+- [ ] Phone or email review reminders — deferred: no delivery service exists and none may be added without the owner's approval.
+- [ ] AI feedback on open sentence answers — deferred: sessions use checked answers only for now.
 - [x] Saved XP, streaks, badges, challenge and progress.
 - [x] Rule tests, public/mobile browser checks and temporary-learner quiz, drafts, AI/revision, game interaction and settings checks.
 - [ ] Additional account, under-13 and full game-score-save checks — need permitted signed-in test access; second test-account request declined.
