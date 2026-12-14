@@ -4171,3 +4171,252 @@ a.climb-step:hover {
     height: 88px;
   }
 }
+
+/* Tap-to-see explanations: copy that used to sit on the page waits behind a small "i". */
+.info-tip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+/* The visible dot is small; the area that takes a tap is 44px. */
+.info-tip::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.info-tip:hover,
+.info-tip[data-state="open"] {
+  color: var(--primary);
+  background: var(--sage);
+}
+.info-tip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.info-tip-card {
+  display: grid;
+  gap: 4px;
+  width: auto;
+  max-width: min(270px, calc(100vw - 24px));
+  padding: 12px 14px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-align: left;
+}
+.info-tip-card b {
+  font-weight: 700;
+}
+.streak-saver .info-tip {
+  margin-left: auto;
+}
+.session-intro h2 .info-tip,
+.collection-head h2 .info-tip {
+  margin-left: 6px;
+}
+
+/* The guides: a portrait and one short line above the question. */
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  min-height: 48px;
+}
+.step-bar + .guide {
+  margin-top: -11px;
+}
+.info-tip.guide-face {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--sage);
+  border: 2px solid var(--gold);
+}
+.info-tip.guide-face::after {
+  inset: 0;
+}
+.guide-face img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transform: scale(1.35);
+  transform-origin: 50% 25%;
+}
+.guide > p {
+  display: grid;
+  gap: 1px;
+  padding: 7px 13px 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 14px 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  animation: rise-in 0.25s ease both;
+}
+.guide > p b {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--muted-foreground);
+}
+.guide[data-mood="right"] > p {
+  border-color: var(--primary);
+}
+.guide-face img[data-on="false"] {
+  visibility: hidden;
+}
+.guide[data-mood="wrong"] > p,
+.guide[data-mood="noted"] > p,
+.guide[data-mood="retry"] > p {
+  border-color: var(--peach-strong);
+}
+.pair-options button {
+  position: relative;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pair-options button .mark {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/* The angel congratulating the learner at the end of a stone, a section or a review. */
+.angel-cheer {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: center;
+  padding-top: 6px;
+}
+.angel-cheer .angel-figure {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  animation:
+    angel-arrive 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both,
+    angel-float 3.2s ease-in-out 0.7s infinite alternate;
+}
+.angel-cheer .angel-glow {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 190px;
+  height: 190px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklch, var(--gold) 38%, transparent) 0%,
+    transparent 68%
+  );
+  animation: angel-glow 2.4s ease-in-out infinite alternate;
+}
+.angel-words {
+  position: relative;
+}
+.angel-words h2 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+}
+.angel-words p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.angel-cheer.grand .angel-figure {
+  width: 184px;
+  height: 184px;
+}
+.angel-cheer.grand .angel-glow {
+  width: 270px;
+  height: 270px;
+}
+.angel-cheer.grand .angel-words h2 {
+  font-size: 28px;
+  color: var(--primary);
+}
+.game-ending .angel-cheer {
+  margin: 10px 0 4px;
+}
+.game-ending .angel-cheer .angel-figure {
+  width: 104px;
+  height: 104px;
+}
+.game-ending .angel-cheer .angel-glow {
+  width: 150px;
+  height: 150px;
+}
+@keyframes angel-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes angel-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+@keyframes angel-glow {
+  from {
+    opacity: 0.55;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1.06;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .angel-cheer .angel-figure,
+  .angel-cheer .angel-glow,
+  .guide > p {
+    animation: none;
+  }
+}
+
+/* A finish screen led by the angel is centred around it. */
+.round-done:has(.angel-cheer) {
+  text-align: center;
+}
+.round-done:has(.angel-cheer) .button-row {
+  justify-content: center;
+}
+.round-done:has(.angel-cheer) .stats-trigger {
+  margin-inline: auto;
+}

@@ -29,3 +29,7 @@
 - [ ] Polish follow-ups left out because they are not purely visual or sit in the shared frame: Rain Garden number keys 41px wide at 320px, put the cursor in the answer box automatically, small footer text. The 320px logo clipping was resolved by the Elevate rebrand.
 
 - [x] Elevate rebrand: app name, official book-and-sword angel mascot, matching logo and browser icon; checked desktop, 390px and 320px branding and all 82 learning tests.
+
+- [x] Stage one: closest-word and opposite questions in new-words stones and review sessions, guides Lyra and Orion, the angel's congratulation on every finish, and a lighter Today and Learn with tap-to-see info.
+- [ ] Stage two: letter-wheel word game (drag lines between letters, harder each level, hint that costs points) — waits for the owner to say go.
+- [ ] Trim wording on the remaining screens (Games, League, Progress, Settings, writing) — waits for the owner's review of Today and Learn.

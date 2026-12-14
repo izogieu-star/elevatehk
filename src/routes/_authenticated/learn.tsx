@@ -7,8 +7,9 @@ import {
   ArrowRight,
   ArrowLeft,
   Sparkles,
-  CheckCircle2,
+  Check,
   Gem,
+  X,
   Volume2,
   PencilLine,
   Lock,
@@ -37,6 +38,17 @@ import { Staircase } from "@/components/quest/staircase";
 import MatchGame from "@/components/quest/games/match";
 import { ReviewSession } from "@/components/quest/review-session";
 import { MemoryStats } from "@/components/quest/memory-stats";
+import { AngelCheer, Guide } from "@/components/quest/guide";
+import { InfoTip } from "@/components/quest/info-tip";
+import { angelLine, guideFor, guideLine } from "@/lib/guides";
+import {
+  PAIR_LABEL,
+  pairFeedback,
+  pairMatches,
+  pairPlan,
+  pairQuestion,
+  type PairKind,
+} from "@/lib/wordPairs";
 import type { Account } from "@/lib/quest-queries";
 export const Route = createFileRoute("/_authenticated/learn")({
   validateSearch: z.object({ step: z.number().optional(), review: z.boolean().optional() }),
@@ -50,7 +62,9 @@ export const Route = createFileRoute("/_authenticated/learn")({
   notFoundComponent: () => <p>Lesson not found.</p>,
   component: Learn,
 });
-type Answer = { wordId: string; answer: string };
+type Answer = { wordId: string; answer: string; pair?: PairKind };
+/** One question of a round: a word, asked the round's usual way or as a pair question. */
+type Ask = { w: Word; pair: PairKind | null };
 type Saved = { correct: number; total: number; xp: number; first?: boolean };
 function Learn() {
   const { data: content } = useSuspenseQuery(contentOptions());
@@ -67,11 +81,7 @@ function Learn() {
     <Shell active="Learn" signedIn xp={stats.xp} streak={stats.streak}>
       {search.review ? (
         <>
-          <SectionTitle
-            eyebrow="A LITTLE REFRESHER"
-            title="Words worth another look."
-            description="Words come back just before they fade, so a few minutes is enough."
-          />
+          <SectionTitle eyebrow="A LITTLE REFRESHER" title="Words worth another look." />
           <BackToStairs />
           <ReviewSession words={found} />
         </>
@@ -96,7 +106,6 @@ function Learn() {
           <SectionTitle
             eyebrow={`VOCABULARY · ${chapter.topic.toUpperCase()}`}
             title={`${chapter.title}.`}
-            description="Climb a stone, uncover a few words. What’s higher up stays hidden until you get there."
           />
           <ChapterPicker account={account} />
           <ClimbPanel key={chapter.id} account={account} />
@@ -112,7 +121,6 @@ function Learn() {
             <span>
               <span className="tiny-tag">BONUS QUEST · OPTIONAL</span>
               <b>Write a short email with your new words</b>
-              <small>Only if you feel like it. Never needed to climb or keep your streak.</small>
             </span>
             <span className="reward">+50 XP</span>
           </Link>
@@ -178,14 +186,18 @@ function WordCollection({ words, hidden, all }: { words: Word[]; hidden: number;
   return (
     <section className="panel word-collection" aria-labelledby="collection-title">
       <div className="collection-head">
-        <h2 id="collection-title">My word collection</h2>
+        <h2 id="collection-title">
+          My word collection
+          <InfoTip label="About my word collection">
+            <span>
+              Every word you uncover lands here. Tap a word to hear it, and play stones again to
+              make it stronger.
+            </span>
+          </InfoTip>
+        </h2>
         <MemoryStats words={all} reviews={account.reviews} />
       </div>
-      <p>
-        {words.length
-          ? "Every word you uncover lands here. Play stones again to make them stronger."
-          : "Empty for now. Your first stone hides three words."}
-      </p>
+      {!words.length && <p>Your first stone hides three words.</p>}
       <ul>
         {words.map((w) => {
           const m = strength(memoryOf(account.reviews.find((r) => r.word_id === w.id)));
@@ -290,6 +302,11 @@ function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
   const last = at === words.length - 1;
   return (
     <div className="word-stage">
+      <Guide
+        id="lyra"
+        mood={open ? "right" : "start"}
+        line={open ? "Say it aloud with me." : guideLine("lyra", "start", at)}
+      />
       <div className="crystal-row" aria-label={`Word ${at + 1} of ${words.length}`}>
         {words.map((x, i) => (
           <Gem key={x.id} size={20} className={i < at || (i === at && open) ? "found" : ""} />
@@ -397,7 +414,16 @@ function WordPractice({
   submit: (answers: Answer[]) => Promise<Saved>;
   index?: number;
 }) {
-  const [queue, setQueue] = useState(words);
+  // A stone of new words ends with each word's closest word or opposite.
+  const first = useMemo<Ask[]>(
+    () => [
+      ...words.map((w) => ({ w, pair: null })),
+      ...(mode === "meaning" ? pairPlan(words) : []),
+    ],
+    [words, mode],
+  );
+  const [queue, setQueue] = useState(first);
+  const [streak, setStreak] = useState(0);
   const [at, setAt] = useState(0);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<boolean | null>(null);
@@ -419,16 +445,24 @@ function WordPractice({
     () => [...words].sort((a, b) => a.meaning.length - b.meaning.length || (a.id < b.id ? -1 : 1)),
     [words],
   );
-  const w = queue[at];
-  if (!w) return null;
+  const item = queue[at];
+  const w = item?.w;
+  if (!item || !w) return null;
+  const pair = item.pair ? pairQuestion(w, item.pair, pool, at) : null;
   function check(value: string) {
-    if (feedback !== null || !w) return;
-    const ok = matchesAnswer(value, mode === "meaning" ? w.meaning : w.word);
+    if (feedback !== null || !w || !item) return;
+    const ok = item.pair
+      ? pairMatches(w, item.pair, value)
+      : matchesAnswer(value, mode === "meaning" ? w.meaning : w.word);
     setFeedback(ok);
+    setStreak(ok ? streak + 1 : 0);
     play(ok ? "correct" : "wrong");
     if (ok) setBurst((b) => b + 1);
-    setAnswers((old) => [...old, { wordId: w.id, answer: value }]);
-    if (!ok && at < words.length) setQueue((old) => [...old, w]);
+    setAnswers((old) => [
+      ...old,
+      { wordId: w.id, answer: value, ...(item.pair ? { pair: item.pair } : {}) },
+    ]);
+    if (!ok && at < first.length) setQueue((old) => [...old, item]);
   }
   function next() {
     setFeedback(null);
@@ -438,7 +472,13 @@ function WordPractice({
       save.mutate(answers);
     } else setAt(at + 1);
   }
-  if (done)
+  if (done) {
+    const section = CHAPTERS.indexOf(chapterOf(account.profile.chapter)) + 1;
+    const grand = index === PATH_LENGTH - 1 && save.data?.first === true;
+    const cheer = angelLine(
+      grand ? "section" : save.data?.first === false ? "replay" : "stone",
+      section,
+    );
     return (
       <div className="word-stage panel round-done">
         <Celebration burst={burst} />
@@ -450,17 +490,7 @@ function WordPractice({
             compact
           />
         )}
-        <CheckCircle2 size={38} className="text-primary" />
-        <h2 style={{ marginTop: 18 }}>
-          {index === undefined
-            ? "Fresh in your mind again."
-            : save.data?.first === false
-              ? "Stronger than last time."
-              : "One stone higher."}
-        </h2>
-        <p style={{ marginTop: 14 }}>
-          Mistakes are part of learning. Any word you missed will come back sooner.
-        </p>
+        <AngelCheer title={cheer.title} line={cheer.line} grand={grand} />
         {save.isPending ? (
           <p role="status">Saving your progress…</p>
         ) : save.data ? (
@@ -486,6 +516,9 @@ function WordPractice({
         )}
       </div>
     );
+  }
+  const guide = guideFor(item.pair ?? mode);
+  const moment = feedback === null ? "start" : feedback ? "right" : "wrong";
   const others = pool.filter((x) => x.id !== w.id);
   const choices = [w, ...[0, 1].flatMap((n) => others[(at * 2 + n) % others.length] ?? [])]
     .filter((c, i, list) => list.indexOf(c) === i)
@@ -497,19 +530,54 @@ function WordPractice({
       <div className="step-bar">
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
+      <Guide id={guide} mood={moment} line={guideLine(guide, moment, at, streak)} />
       <div
         className={`word-card ${feedback === true ? "is-right" : feedback === false ? "is-wrong" : ""}`}
         key={at}
       >
         <Celebration burst={burst} />
         <span className="tiny-tag">
-          {mode === "meaning"
-            ? "CHOOSE THE MATCHING MEANING"
-            : mode === "blank"
-              ? "TAP THE MISSING WORD"
-              : "SPELL THE WORD"}
+          {item.pair
+            ? PAIR_LABEL[item.pair]
+            : mode === "meaning"
+              ? "CHOOSE THE MATCHING MEANING"
+              : mode === "blank"
+                ? "TAP THE MISSING WORD"
+                : "SPELL THE WORD"}
         </span>
-        {mode === "meaning" ? (
+        {pair ? (
+          <>
+            <h2>{w.word}</h2>
+            <span className="word-part">{w.part}</span>
+            <div className="quiz-options pair-options">
+              {pair.choices.map((text) => (
+                <button
+                  key={text}
+                  disabled={feedback !== null}
+                  className={
+                    feedback === null
+                      ? ""
+                      : text === pair.answer
+                        ? "right"
+                        : given === text
+                          ? "wrong"
+                          : ""
+                  }
+                  onClick={() => check(text)}
+                >
+                  {text}
+                  {/* A tick or a cross, so the result never rests on colour alone. */}
+                  {feedback !== null && text === pair.answer && (
+                    <Check size={18} className="mark" aria-hidden="true" />
+                  )}
+                  {feedback === false && given === text && (
+                    <X size={18} className="mark" aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : mode === "meaning" ? (
           <>
             <h2>{w.word}</h2>
             <span className="word-part">{w.part}</span>
@@ -591,17 +659,19 @@ function WordPractice({
         )}
         {feedback !== null && (
           <div role="status" className={`answer-feedback ${feedback ? "" : "wrong"}`}>
-            {feedback
-              ? "That’s it! Nicely done."
-              : `Not quite. The answer is “${mode === "meaning" ? w.meaning : w.word}”. We’ll try this word again.`}
-            {w.usage_tip && <span>Tip: {w.usage_tip}</span>}
+            {pair && item.pair
+              ? pairFeedback(w, item.pair, feedback, pair.answer)
+              : feedback
+                ? "That’s it! Nicely done."
+                : `Not quite. The answer is “${mode === "meaning" ? w.meaning : w.word}”. We’ll try this word again.`}
+            {!pair && w.usage_tip && <span>Tip: {w.usage_tip}</span>}
           </div>
         )}
       </div>
       <div className="word-controls">
         <span />
         <span>
-          {at + 1} / {queue.length} {at >= words.length ? "· second chance" : ""}
+          {at + 1} / {queue.length} {at >= first.length ? "· second chance" : ""}
         </span>
         <button className="primary-button" disabled={feedback === null} onClick={next}>
           {at + 1 === queue.length ? "Finish round" : "Next word"}

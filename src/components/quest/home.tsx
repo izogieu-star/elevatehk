@@ -29,6 +29,7 @@ import { memoryOf } from "@/lib/memoryEngine";
 import { dueWords } from "@/lib/sessionBuilder";
 import { ReviewReminder } from "./reminder";
 import { RainArt, TramArt } from "./mission-art";
+import { InfoTip } from "./info-tip";
 import { useEffect, useState } from "react";
 export function Home({ account }: { account?: Account }) {
   const session = useQuestSession();
@@ -82,7 +83,6 @@ export function Home({ account }: { account?: Account }) {
           <h1>
             Small steps. <span>Big possibilities.</span>
           </h1>
-          <p>A fresh day to find your words. Let’s make it a good one.</p>
         </div>
         <ElevateMascot className="greeting-mascot" />
       </div>
@@ -153,7 +153,6 @@ export function Home({ account }: { account?: Account }) {
                   <ArrowUpRight size={17} />
                 </div>
                 <h3>{chapter.title}</h3>
-                <p>Hidden words, uncovered a few at a time as you climb.</p>
                 <div className="lesson-bottom">
                   <span>
                     {found} of {chapter.size} found <span>·</span> 2 min a stone
@@ -173,15 +172,11 @@ export function Home({ account }: { account?: Account }) {
                   <ArrowUpRight size={17} />
                 </div>
                 <h3>A little less screen time</h3>
-                <p>Only when you feel like it. Never needed for your streak.</p>
                 <div className="lesson-bottom">
                   <span>
                     HKDSE-style <span>·</span> 7 min
                   </span>
                   <span className="reward">+50 XP</span>
-                </div>
-                <div className="writing-card-note">
-                  <Sparkles size={12} /> Encouraging feedback, powered by AI
                 </div>
               </Link>
             </div>
@@ -195,11 +190,9 @@ export function Home({ account }: { account?: Account }) {
               <Lightbulb size={23} />
             </span>
             <div>
-              <h3>A little review goes a long way</h3>
+              <h3>Review</h3>
               <p>
-                {due
-                  ? `${due} words are ready for another look.`
-                  : "Your review words will appear here as you learn."}
+                {due ? `${due} ${due === 1 ? "word is" : "words are"} ready.` : "All caught up."}
               </p>
             </div>
             <span className="review-count">{due} words</span>
@@ -207,10 +200,7 @@ export function Home({ account }: { account?: Account }) {
           </Link>
           <section className="games-section">
             <div className="section-row">
-              <div>
-                <h2>A fresh little challenge</h2>
-                <p>Take a breather. Try something different.</p>
-              </div>
+              <h2>A fresh little challenge</h2>
               <Link to="/games">
                 All games <ArrowRight size={14} />
               </Link>
@@ -243,7 +233,6 @@ export function Home({ account }: { account?: Account }) {
                 </span>
               </Link>
             </div>
-            <p className="game-disclaimer">Just for fun. A playful pause between lessons.</p>
           </section>
           <div className="daily-note">
             <span className="note-icon">✦</span>
@@ -254,7 +243,15 @@ export function Home({ account }: { account?: Account }) {
         <aside className="home-right">
           <section className="progress-card">
             <div className="section-row">
-              <h3>Your daily rhythm</h3>
+              <h3>
+                Your daily rhythm
+                <InfoTip label="About your daily rhythm">
+                  <span>
+                    The minutes you have spent learning today, against the goal you chose. A few
+                    minutes a day is enough.
+                  </span>
+                </InfoTip>
+              </h3>
               <Target size={19} />
             </div>
             <div
@@ -273,11 +270,7 @@ export function Home({ account }: { account?: Account }) {
                 <span>minutes today</span>
               </div>
             </div>
-            <p>
-              {stats.minutes >= goal
-                ? "You reached your goal. Nicely done!"
-                : "A few minutes today. A little more confidence tomorrow."}
-            </p>
+            {stats.minutes >= goal && <p>You reached your goal. Nicely done!</p>}
             <div className="goal-detail">
               <span>Daily goal</span>
               <Link to="/settings">
@@ -319,7 +312,12 @@ export function Home({ account }: { account?: Account }) {
             <div className="streak-saver">
               <ShieldCheck size={14} />
               {stats.protectedDay ? "Streak-saver used this week" : "1 streak-saver each week"}
-              <span>ⓘ</span>
+              <InfoTip label="About the streak-saver">
+                <span>
+                  Miss a day and your streak-saver keeps the streak alive, once a week. It is used
+                  for you; there is nothing to switch on.
+                </span>
+              </InfoTip>
             </div>
           </section>
           {signed && (

@@ -31,7 +31,8 @@ import {
   type StepId,
 } from "./quest-path";
 import { memoryOf, review, rowOf, type Answer } from "./memoryEngine";
-import { evidenceOf } from "./sessionBuilder";
+import { countsForMemory, evidenceOf, rightAnswer } from "./sessionBuilder";
+import { pairMatches } from "./wordPairs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Db = SupabaseClient<Database>;
 /** The stones the learner has finished, read with the privileged client after the caller is verified. */
@@ -232,7 +233,7 @@ export const completeSession = createServerFn({ method: "POST" })
         .array(
           z.object({
             wordId: z.string().max(80),
-            mode: z.enum(["recognition", "recall", "use", "revisit"]),
+            mode: z.enum(["recognition", "recall", "use", "revisit", "synonym", "antonym"]),
             answer: z.string().max(500),
             hinted: z.boolean().default(false),
             ms: z.number().int().min(0).max(3600000).optional(),
@@ -256,8 +257,10 @@ export const completeSession = createServerFn({ method: "POST" })
     for (const a of data.answers) {
       const w = found.find((x) => x.id === a.wordId);
       if (!w) throw new Error("That word has not been uncovered yet.");
-      const ok = matchesAnswer(a.answer, a.mode === "recognition" ? w.meaning : w.word);
+      const ok = rightAnswer(w, a.mode, a.answer);
       if (ok) correct++;
+      // Closest-word and opposite questions are extra depth: they never move a word's schedule.
+      if (!countsForMemory(a.mode)) continue;
       practised.set(w.id, [
         ...(practised.get(w.id) ?? []),
         { evidence: evidenceOf(a.mode, a.hinted), correct: ok, ms: a.ms },
@@ -280,7 +283,13 @@ export const completeStep = createServerFn({ method: "POST" })
     z.object({
       step: z.enum(STEP_IDS),
       answers: z
-        .array(z.object({ wordId: z.string(), answer: z.string().max(500) }))
+        .array(
+          z.object({
+            wordId: z.string(),
+            answer: z.string().max(500),
+            pair: z.enum(["synonym", "antonym"]).optional(),
+          }),
+        )
         .min(1)
         .max(36),
     }),
@@ -301,7 +310,7 @@ export const completeStep = createServerFn({ method: "POST" })
     if (!canPlay(index, await climbed(db, context.userId, chapter)))
       throw new Error("Climb the stones below this one first.");
     const words = stepWords(index, await allWords(db), chapter);
-    const ids = new Set(data.answers.map((a) => a.wordId));
+    const ids = new Set(data.answers.filter((a) => !a.pair).map((a) => a.wordId));
     if (words.some((w) => !ids.has(w.id)))
       throw new Error("Answer every word to finish this stone.");
     let correct = 0;
@@ -311,8 +320,12 @@ export const completeStep = createServerFn({ method: "POST" })
     for (const a of data.answers) {
       const w = words.find((w) => w.id === a.wordId);
       if (!w) throw new Error("That word is not on this stone.");
-      const ok = matchesAnswer(a.answer, step.kind === "meet" ? w.meaning : w.word);
+      const ok = a.pair
+        ? pairMatches(w, a.pair, a.answer)
+        : matchesAnswer(a.answer, step.kind === "meet" ? w.meaning : w.word);
       if (ok) correct++;
+      // Closest-word and opposite questions never move a word's schedule.
+      if (a.pair) continue;
       practised.set(w.id, [...(practised.get(w.id) ?? []), { evidence, correct: ok }]);
     }
     await remember(db, context.userId, practised);

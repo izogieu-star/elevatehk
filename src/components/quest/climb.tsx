@@ -64,7 +64,7 @@ export function ClimbPanel({ account }: { account: Account }) {
           {atSummit || !step ? (
             <>
               <h2 id="climb-title">You reached the top of Section {section}.</h2>
-              <p>Every stone climbed. Tap any stone to play it again and keep your words strong.</p>
+              <p>Tap any stone to play it again.</p>
               <Link to="/learn" search={{ review: true }} className="primary-button">
                 Review your words <ArrowRight size={17} />
               </Link>

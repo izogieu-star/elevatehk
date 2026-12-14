@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, CheckCircle2, Lightbulb, RotateCcw, X } from "lucide-react";
 import { accountOptions, type Word } from "@/lib/quest-queries";
 import { completeSession } from "@/lib/quest.functions";
-import { closeAnswer, matchesAnswer } from "@/lib/quest-rules";
+import { closeAnswer } from "@/lib/quest-rules";
+import { PAIR_LABEL, pairKinds, pairQuestion } from "@/lib/wordPairs";
+import { angelLine, guideFor, guideLine } from "@/lib/guides";
 import { memoryOf } from "@/lib/memoryEngine";
 import {
   SESSION,
@@ -13,6 +15,8 @@ import {
   dueWords,
   feedbackFor,
   gapSentence,
+  isPair,
+  rightAnswer,
   withRevisit,
   type Item,
   type Mode,
@@ -21,12 +25,15 @@ import { feedback as play } from "@/lib/feedback";
 import { Celebration } from "./celebrate";
 import { ErrorNotice } from "./shell";
 import { MemoryStats } from "./memory-stats";
+import { AngelCheer, Guide } from "./guide";
+import { InfoTip } from "./info-tip";
 type Given = { wordId: string; mode: Mode; answer: string; hinted: boolean; ms: number };
 const LABEL: Record<Mode, string> = {
   recognition: "CHOOSE THE MATCHING MEANING",
   recall: "TYPE THE WORD FROM MEMORY",
   use: "TYPE THE MISSING WORD",
   revisit: "ONE MORE LOOK · TAP THE MISSING WORD",
+  ...PAIR_LABEL,
 };
 /**
  * A short review session over words the learner has already uncovered: due words first,
@@ -39,6 +46,7 @@ export function ReviewSession({ words }: { words: Word[] }) {
       words.map((w) => ({
         id: w.id,
         memory: memoryOf(account.reviews.find((r) => r.word_id === w.id)),
+        pairs: pairKinds(w),
       })),
     [words, account.reviews],
   );
@@ -62,7 +70,7 @@ export function ReviewSession({ words }: { words: Word[] }) {
         <>
           <Lightbulb size={32} />
           <h2>Nothing to review yet.</h2>
-          <p>Uncover your first words on the staircase and they will come back here.</p>
+          <p>Uncover your first words on the staircase.</p>
           <Link to="/learn" className="primary-button">
             Back to the staircase <ArrowRight size={17} />
           </Link>
@@ -75,7 +83,15 @@ export function ReviewSession({ words }: { words: Word[] }) {
           <h2>
             {ready} {ready === 1 ? "word is" : "words are"} ready.
           </h2>
-          <p>One short session, about two minutes. It ends when the bar is full.</p>
+          <p>
+            About 2 minutes
+            <InfoTip label="About review sessions">
+              <span>
+                One short session. Words come back just before they fade, and it ends when the bar
+                is full.
+              </span>
+            </InfoTip>
+          </p>
           <button className="primary-button" onClick={() => start(false)}>
             Start the session <ArrowRight size={17} />
           </button>
@@ -83,11 +99,15 @@ export function ReviewSession({ words }: { words: Word[] }) {
       ) : (
         <>
           <CheckCircle2 size={32} />
-          <h2>All caught up.</h2>
-          <p>
-            No words are due right now. They will come back when they are about to fade. You can
-            still practise if you feel like it.
-          </p>
+          <h2>
+            All caught up.
+            <InfoTip label="About caught-up words">
+              <span>
+                No words are due right now. They come back when they are about to fade. You can
+                still practise if you feel like it.
+              </span>
+            </InfoTip>
+          </h2>
           <div className="button-row">
             <Link to="/learn" className="primary-button">
               Back to the staircase <ArrowRight size={17} />
@@ -115,6 +135,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
   const [answers, setAnswers] = useState<Given[]>([]);
   const [done, setDone] = useState(false);
   const [burst, setBurst] = useState(0);
+  const [streak, setStreak] = useState(0);
   const started = useRef(0);
   useEffect(() => {
     started.current = performance.now();
@@ -149,18 +170,18 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
   const item = queue[at];
   const w = words.find((x) => x.id === item?.id);
   if (done) {
-    const missed = [...new Set(answers.filter((a) => !isRight(a, words)).map((a) => a.wordId))]
+    const cheer = angelLine("review");
+    const missed = [
+      ...new Set(answers.filter((a) => !isPair(a.mode) && !isRight(a, words)).map((a) => a.wordId)),
+    ]
       .map((id) => words.find((x) => x.id === id)?.word)
       .filter(Boolean);
     return (
       <div className="word-stage review-stage panel round-done">
         <Celebration burst={burst} />
-        <CheckCircle2 size={38} className="text-primary" />
-        <h2 style={{ marginTop: 18 }}>Session finished.</h2>
+        <AngelCheer title={cheer.title} line={cheer.line} />
         <p style={{ marginTop: 14 }}>
-          {missed.length
-            ? `Coming back sooner: ${missed.join(", ")}. The rest will rest a little longer.`
-            : "Every word held. They will rest a little longer before they come back."}
+          {missed.length ? `Coming back sooner: ${missed.join(", ")}.` : "Every word held."}
         </p>
         {save.isPending ? (
           <p role="status">Saving your progress…</p>
@@ -192,6 +213,8 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
   if (!item || !w) return null;
   const mode = item.mode;
   const isTyped = mode === "recall" || mode === "use";
+  // A closest-word or opposite question: the choices are plain words, not meanings.
+  const pair = isPair(mode) ? pairQuestion(w, mode, words, at) : null;
   // A revisit shows a different sentence from the one the word was first asked with.
   const firstMode = queue.find((q) => q.id === w.id)?.mode;
   const sentence = gapSentence(w, mode === "revisit" && firstMode === "use");
@@ -207,7 +230,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
     );
   function check(value: string) {
     if (result || !w || !item) return;
-    const ok = matchesAnswer(value, mode === "recognition" ? w.meaning : w.word);
+    const ok = rightAnswer(w, mode, value);
     if (!ok && isTyped && !retry) {
       // A slip or another fitting word earns a second try rather than a miss.
       const said = value.trim().toLowerCase();
@@ -226,7 +249,8 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
     }
     const ms = Math.round(performance.now() - started.current);
     setAnswers((old) => [...old, { wordId: w.id, mode, answer: value, hinted, ms }]);
-    setResult({ ok, lines: feedbackFor(w, mode, ok, hinted), given: value });
+    setResult({ ok, lines: feedbackFor(w, mode, ok, hinted, pair?.answer), given: value });
+    setStreak(ok ? streak + 1 : 0);
     play(ok ? "correct" : "wrong");
     if (ok) setBurst((b) => b + 1);
     else setQueue((old) => withRevisit(old, at));
@@ -241,15 +265,28 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
       save.mutate(answers);
     } else setAt(at + 1);
   }
+  const guide = guideFor(mode === "revisit" ? "recognition" : mode);
+  const moment = result
+    ? result.ok
+      ? "right"
+      : pair
+        ? "noted"
+        : "wrong"
+    : retry
+      ? "retry"
+      : hinted
+        ? "hint"
+        : "start";
   return (
     <div className="word-stage review-stage" data-mode={mode} ref={stage}>
       <div className="step-bar">
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
+      <Guide id={guide} mood={moment} line={guideLine(guide, moment, at, streak)} />
       <div className={`word-card ${result ? (result.ok ? "is-right" : "is-wrong") : ""}`} key={at}>
         <Celebration burst={burst} />
         <span className="tiny-tag">{LABEL[mode]}</span>
-        {mode === "recognition" ? (
+        {mode === "recognition" || pair ? (
           <>
             <h2>{w.word}</h2>
             <span className="word-part">{w.part}</span>
@@ -314,6 +351,33 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
               </div>
             )}
           </form>
+        ) : pair ? (
+          <div className="quiz-options pair-options">
+            {pair.choices.map((text) => (
+              <button
+                key={text}
+                disabled={!!result}
+                className={
+                  !result
+                    ? ""
+                    : text === pair.answer
+                      ? "right"
+                      : result.given === text
+                        ? "wrong"
+                        : ""
+                }
+                onClick={() => check(text)}
+              >
+                {text}
+                {result && text === pair.answer && (
+                  <Check size={18} className="mark" aria-hidden="true" />
+                )}
+                {result && text !== pair.answer && result.given === text && (
+                  <X size={18} className="mark" aria-hidden="true" />
+                )}
+              </button>
+            ))}
+          </div>
         ) : (
           <div className={mode === "recognition" ? "quiz-options" : "word-bank"}>
             {choices.map((c, i) => {
@@ -373,5 +437,5 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
 }
 function isRight(a: Given, words: Word[]) {
   const w = words.find((x) => x.id === a.wordId);
-  return !!w && matchesAnswer(a.answer, a.mode === "recognition" ? w.meaning : w.word);
+  return !!w && rightAnswer(w, a.mode, a.answer);
 }

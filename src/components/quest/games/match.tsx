@@ -1,6 +1,8 @@
 import { lazy, useCallback, type ReactNode } from "react";
 import { Layers } from "lucide-react";
 import { feedback } from "@/lib/feedback";
+import { angelLine } from "@/lib/guides";
+import { AngelCheer } from "../guide";
 import {
   createMatch,
   multiplier,
@@ -163,6 +165,7 @@ export default function MatchGame({
                 {done.review ? ` · One to review: “${done.review}”` : " · Nothing to review"}
               </p>
             )}
+            {!!target && m.final?.won && <AngelCheer {...angelLine("stone")} />}
             {after}
           </>
         ),
