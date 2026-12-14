@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, CheckCircle2, Lightbulb } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Lightbulb, RotateCcw, X } from "lucide-react";
 import { accountOptions, type Word } from "@/lib/quest-queries";
 import { completeSession } from "@/lib/quest.functions";
 import { closeAnswer, matchesAnswer } from "@/lib/quest-rules";
@@ -57,7 +57,7 @@ export function ReviewSession({ words }: { words: Word[] }) {
   const fresh = candidates.filter((c) => !c.memory).length;
   const ready = Math.min(SESSION.SIZE, (due ?? 0) + Math.min(fresh, SESSION.NEW_MAX));
   return (
-    <div className="panel session-intro">
+    <div className="panel session-intro review-stage">
       {!words.length ? (
         <>
           <Lightbulb size={32} />
@@ -129,6 +129,23 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
       return query.invalidateQueries({ queryKey: ["quest-account"] });
     },
   });
+  // Keeps the question in view when it changes, and the feedback with its "Next" button in
+  // view once an answer is checked, so nothing important sits below a phone's screen edge.
+  const stage = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const answered = !!result;
+  useEffect(() => {
+    if (at === 0 && !answered) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = (answered ? controls : stage).current;
+    if (!target) return;
+    // A new question whose top has scrolled away is brought back to the top of the screen.
+    const hidden = !answered && target.getBoundingClientRect().top < 0;
+    target.scrollIntoView({
+      block: hidden ? "start" : "nearest",
+      behavior: calm ? "auto" : "smooth",
+    });
+  }, [at, answered]);
   const item = queue[at];
   const w = words.find((x) => x.id === item?.id);
   if (done) {
@@ -136,7 +153,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
       .map((id) => words.find((x) => x.id === id)?.word)
       .filter(Boolean);
     return (
-      <div className="word-stage panel round-done">
+      <div className="word-stage review-stage panel round-done">
         <Celebration burst={burst} />
         <CheckCircle2 size={38} className="text-primary" />
         <h2 style={{ marginTop: 18 }}>Session finished.</h2>
@@ -225,7 +242,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
     } else setAt(at + 1);
   }
   return (
-    <div className="word-stage" data-mode={mode}>
+    <div className="word-stage review-stage" data-mode={mode} ref={stage}>
       <div className="step-bar">
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
@@ -314,6 +331,13 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
                     <span className="text-muted-foreground">{String.fromCharCode(65 + i)}. </span>
                   )}
                   {text}
+                  {/* A tick or a cross, so the result never rests on colour alone. */}
+                  {result && c.id === w.id && (
+                    <Check size={18} className="mark" aria-hidden="true" />
+                  )}
+                  {result && c.id !== w.id && result.given === text && (
+                    <X size={18} className="mark" aria-hidden="true" />
+                  )}
                 </button>
               );
             })}
@@ -321,13 +345,20 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
         )}
         {result && (
           <div role="status" className={`answer-feedback ${result.ok ? "" : "wrong"}`}>
-            {result.lines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+            {result.ok ? (
+              <CheckCircle2 size={20} aria-hidden="true" />
+            ) : (
+              <RotateCcw size={20} aria-hidden="true" />
+            )}
+            <div>
+              {result.lines.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </div>
           </div>
         )}
       </div>
-      <div className="word-controls">
+      <div className="word-controls" ref={controls}>
         <span />
         <span>
           {at + 1} / {queue.length}

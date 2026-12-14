@@ -42,6 +42,12 @@ export const GARDEN = {
   cracked: "#8d6b5c",
   drop: "#5aa9d6",
   golden: "#f2c14e",
+  /** Soft ground shadows and the far city behind the roof, nearest layer first. */
+  shade: "#1c1512",
+  splash: "#eef8ff",
+  spray: "#a9dcf5",
+  towers: ["#a3cbdb", "#c2deea"],
+  hill: "#b5d8c6",
 } as const;
 export const JUNCTION = {
   island: "#a9c3a4",

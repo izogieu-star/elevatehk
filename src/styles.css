@@ -91,6 +91,15 @@
   --sky-deep: oklch(0.87 0.05 225);
   --dawn: oklch(0.97 0.035 85);
   --stone: oklch(0.72 0.02 80);
+  /* Polish pass: a deeper amber for small text on warm tints, and illustration colours. */
+  --gold-ink-deep: oklch(0.45 0.1 67);
+  --rain: oklch(0.68 0.1 235);
+  --terracotta: oklch(0.62 0.12 45);
+  --leaf: oklch(0.56 0.09 150);
+  --rail: oklch(0.42 0.02 230);
+  --art-far: oklch(0.86 0.04 215);
+  --art-near: oklch(0.78 0.05 210);
+  --art-warm: oklch(0.88 0.05 55);
   --gradient-sky: linear-gradient(180deg, var(--sky-deep) 0%, var(--sky) 45%, var(--dawn) 100%);
   --shadow-float: 0 18px 40px -22px color-mix(in oklch, var(--primary) 55%, transparent);
   --google-background: oklch(1 0 0);
@@ -3654,4 +3663,439 @@ a.climb-step:hover {
   height: 36px;
   border-radius: 50%;
   color: var(--muted-foreground);
+}
+
+/* ---------- Polish pass: Today, the review session and Rain Garden only ---------- */
+/* Today: readable small text, an unmistakable next step, calmer tiles */
+.home-columns .tiny-tag {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  line-height: 1.35;
+  min-width: 0;
+}
+.home-columns .lesson-card h3 {
+  font-size: 16px;
+}
+.home-columns .lesson-card > p {
+  font-size: 13px;
+}
+.home-columns .lesson-bottom,
+.home-columns .reward {
+  font-size: 12px;
+}
+.home-columns .writing-card-note {
+  font-size: 11px;
+}
+.home-columns .section-row > a {
+  min-height: 44px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.home-columns .section-row > div > p {
+  font-size: 13px;
+}
+.home-columns .review-strip {
+  min-height: 64px;
+}
+.home-columns .review-strip h3 {
+  font-size: 14px;
+}
+.home-columns .review-strip p,
+.home-columns .review-count {
+  font-size: 12px;
+}
+.home-columns .review-strip.due {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-float);
+}
+.home-columns .review-strip.due .review-count {
+  display: inline-block;
+  background: var(--sage);
+  color: var(--primary);
+  font-weight: 700;
+}
+.home-columns .game-disclaimer,
+.home-columns .daily-note p {
+  font-size: 12px;
+}
+.home-columns .daily-note > span:last-child {
+  font-size: 11px;
+}
+.home-heading .eyebrow,
+.home-left .quest-label {
+  font-size: 11px;
+}
+.home-columns .tiny-tag,
+.home-columns .mini-game .tiny-tag {
+  font-size: 11px;
+}
+.home-right .goal-detail > a,
+.home-right .league-link,
+.home-right .coach-note a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.home-right .week-row > div > span:first-child,
+.home-right .streak-saver,
+.home-right .streak-saver span,
+.home-columns .writing-card-note {
+  font-size: 12px;
+}
+.home-left .climb-copy p {
+  font-size: 13px;
+}
+.home-left .found-row span {
+  font-size: 12px;
+}
+.home-left .climb-copy .primary-button {
+  min-height: 50px;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 color-mix(in oklch, var(--primary) 70%, var(--foreground));
+}
+.home-left .climb-copy .primary-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in oklch, var(--primary) 70%, var(--foreground));
+}
+.home-left .stone-chip {
+  width: 44px;
+  height: 44px;
+}
+.home-columns .mini-game {
+  gap: 16px;
+  padding: 16px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.home-columns .mini-game:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 18px color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+.home-columns .mini-game .tiny-tag {
+  font-size: 10px;
+  color: color-mix(in oklch, var(--foreground) 78%, transparent);
+}
+.home-columns .mini-game h3 {
+  font-size: 16px;
+}
+.home-columns .mini-game p {
+  font-size: 12px;
+  color: color-mix(in oklch, var(--foreground) 78%, transparent);
+}
+.mission-art {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+}
+.mission-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.home-right .progress-card h3 {
+  font-size: 14px;
+}
+.home-right .goal-ring > div > span,
+.home-right .progress-card > p,
+.home-right .goal-detail,
+.home-right .streak-top > div > span,
+.home-right .challenge-card > p,
+.home-right .challenge-bottom,
+.home-right .coach-note p,
+.home-right .coach-note a {
+  font-size: 12px;
+}
+.home-right .week-row > div > span:first-child,
+.home-right .streak-saver {
+  font-size: 11px;
+}
+.home-right .challenge-card h3 {
+  font-size: 15px;
+}
+.home-right .coach-note h4 {
+  font-size: 13px;
+}
+.home-right .challenge-top .tiny-tag,
+.home-right .challenge-bottom > span:last-child {
+  font-size: 11px;
+  color: var(--gold-ink-deep);
+}
+@media (max-width: 700px) {
+  .home-heading {
+    margin-bottom: 18px;
+  }
+  /* A shorter sky on phones keeps the stone's name and its button on the first screen. */
+  .home-left .climb-stage {
+    height: clamp(200px, 34vh, 300px);
+  }
+  .home-left .climb-copy .primary-button {
+    width: 100%;
+    margin-top: 4px;
+  }
+  .home-columns .lesson-card > p {
+    font-size: 12px;
+  }
+  .home-columns .lesson-card h3 {
+    font-size: 14px;
+  }
+  .mission-art {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+  }
+}
+@media (max-width: 360px) {
+  /* On the narrowest phones cards stack, so none is cut off at the screen edge. */
+  .home-columns .home-right,
+  .home-columns .lesson-grid,
+  .home-columns .game-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) and (max-height: 740px) {
+  /* On short phones the stone's name and button come before the staircase. */
+  .home-left .climb-copy {
+    order: -1;
+  }
+}
+
+/* Review session: the word and its sentence in focus, calm feedback */
+.review-stage {
+  scroll-margin-top: 16px;
+}
+.review-stage .word-controls {
+  scroll-margin-bottom: 104px;
+}
+.review-stage .step-bar {
+  height: 8px;
+  border-radius: 99px;
+}
+.review-stage .step-bar > span {
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+.review-stage .word-card {
+  animation-duration: 0.2s;
+}
+.review-stage .word-card .tiny-tag {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 1.1px;
+  line-height: 1.4;
+}
+.review-stage .word-card .word-part {
+  font-size: 13px;
+}
+.review-stage .word-card .gloss {
+  font-family: "Noto Sans TC", "PingFang HK", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 14px 0 8px;
+}
+.review-stage .word-card > p:not(.example) {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.review-stage .word-card .example {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.65;
+  padding: 20px 18px;
+  border: 1px solid var(--border);
+}
+.review-stage .quiz-options button {
+  position: relative;
+  min-height: 52px;
+  padding: 14px 44px 14px 16px;
+  border-width: 2px;
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+.review-stage .quiz-options button:disabled {
+  color: var(--foreground);
+  opacity: 0.55;
+}
+.review-stage .quiz-options button:disabled:not(.right, .wrong):hover {
+  background: var(--background);
+  border-color: var(--border);
+}
+.review-stage .quiz-options button.right,
+.review-stage .quiz-options button.wrong,
+.review-stage .word-bank button.right,
+.review-stage .word-bank button.wrong {
+  opacity: 1;
+  font-weight: 600;
+}
+.review-stage .quiz-options button.right {
+  color: var(--primary);
+}
+.review-stage .quiz-options button.wrong {
+  color: var(--gold-ink-deep);
+}
+.review-stage .quiz-options .mark {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+}
+.review-stage .word-bank button {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.review-stage .word-bank button.wrong {
+  color: var(--gold-ink-deep);
+  border-color: var(--peach-strong);
+}
+.review-stage .field label {
+  font-size: 13px;
+}
+.review-stage .field input {
+  min-height: 54px;
+  font-size: 19px;
+  font-weight: 600;
+  text-align: center;
+}
+.review-stage .spell-hint {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gold-ink-deep);
+}
+.review-stage .word-card .button-row {
+  justify-content: center;
+}
+.review-stage .word-card .button-row button,
+.review-stage .word-controls .primary-button {
+  min-height: 48px;
+  font-size: 14px;
+}
+.review-stage .word-controls > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+/* A wrong answer settles in quietly: an amber edge, an icon and plain words, no shaking. */
+.review-stage .word-card.is-wrong {
+  animation: none;
+  border-color: var(--peach-strong);
+}
+.review-stage .answer-feedback {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+  animation: rise-in 0.2s ease both;
+}
+.review-stage .answer-feedback.wrong {
+  color: var(--gold-ink-deep);
+}
+.review-stage .answer-feedback > svg {
+  margin-top: 1px;
+}
+.review-stage .answer-feedback span {
+  display: block;
+}
+.review-stage .answer-feedback span + span {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.session-intro.review-stage > p {
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  /* While a session is running on a phone, the page title steps back for the word card. */
+  .main-content:has(.review-stage[data-mode]) .section-heading {
+    margin-bottom: 10px;
+  }
+  .main-content:has(.review-stage[data-mode]) .section-heading h1 {
+    font-size: 20px;
+  }
+  .main-content:has(.review-stage[data-mode]) .section-heading > p {
+    display: none;
+  }
+  .review-stage .step-bar {
+    margin: 8px 0 14px;
+  }
+  .review-stage .word-card {
+    padding: 22px 16px;
+  }
+  .review-stage .word-controls .primary-button {
+    flex: 1;
+    max-width: 240px;
+  }
+}
+
+/* Memory stats drawer: the same numbers, easier to read */
+.memory-drawer .memory-figures dt,
+.memory-drawer .memory-figures small,
+.memory-drawer .memory-none {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.memory-drawer h3 {
+  font-size: 13px;
+}
+.memory-drawer .memory-list {
+  gap: 11px;
+}
+.memory-drawer .memory-list li {
+  grid-template-columns: minmax(0, 1fr) minmax(84px, 38%) 44px;
+  font-size: 13px;
+}
+.memory-drawer .memory-bar {
+  height: 9px;
+  border-radius: 99px;
+  background: color-mix(in oklch, var(--primary) 16%, var(--card));
+}
+.memory-drawer .memory-bar i {
+  border-radius: 99px;
+}
+.memory-drawer > button {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  top: 6px;
+  right: 6px;
+}
+
+.main-content:has(.review-stage) .game-back,
+.main-content:has(.mission-rain) .game-back,
+.mission-rain .game-clock .secondary-button {
+  min-height: 44px;
+}
+.main-content:has(.review-stage) .game-back,
+.main-content:has(.mission-rain) .game-back {
+  margin-bottom: 4px;
+}
+/* Rain Garden: numbers that can be read at a glance */
+.mission-rain .game-clock > span {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mission-rain .game-meters label {
+  font-size: 11px;
+}
+.mission-rain .game-meter {
+  height: 10px;
+  background: color-mix(in oklch, var(--foreground) 10%, var(--card));
+}
+.mission-rain .number-pad output {
+  font-variant-numeric: tabular-nums;
 }

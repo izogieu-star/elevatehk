@@ -60,11 +60,14 @@ export function LiveLabel({
   get,
   width = 2,
   wide = false,
+  crisp = false,
   ...props
 }: {
   get: () => string;
   width?: number;
   wide?: boolean;
+  /** Draw the label at its true colours, so white stays white and text stays sharp. */
+  crisp?: boolean;
   position?: [number, number, number];
 }) {
   const w = wide ? 640 : 384;
@@ -77,7 +80,13 @@ export function LiveLabel({
   });
   return (
     <sprite ref={sprite} scale={[width, (width * 160) / w, 1]} renderOrder={5} {...props}>
-      <spriteMaterial map={live.texture} transparent depthTest={false} fog={false} />
+      <spriteMaterial
+        map={live.texture}
+        transparent
+        depthTest={false}
+        fog={false}
+        toneMapped={!crisp}
+      />
     </sprite>
   );
 }

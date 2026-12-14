@@ -34,7 +34,8 @@ const TOP = 0.45;
 const stones = Array.from({ length: STONE_COUNT }, (_, i) => stonePosition(i));
 const clouds = Array.from({ length: 9 }, (_, i) => ({
   angle: hash(i + 1) * Math.PI * 2,
-  radius: 10 + hash(i + 20) * 9,
+  // Kept well outside the camera's orbit, so a drifting cloud never covers the climber.
+  radius: CAMERA.RADIUS + 4 + hash(i + 20) * 6,
   y: -2 + hash(i + 40) * (STONE_COUNT * SPIRAL.RISE + 3),
   scale: 1.2 + hash(i + 60) * 1.8,
   speed: 0.015 + hash(i + 80) * 0.03,

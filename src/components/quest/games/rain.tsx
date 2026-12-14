@@ -89,46 +89,48 @@ export default function RainGame() {
     );
   const { hud } = m;
   return (
-    <MissionLayout
-      m={m}
-      status={`${hud.seconds}s left · Score ${hud.score}`}
-      meters={[
-        { label: `Pots left ${hud.pots} of ${RAIN.POTS}`, value: (hud.pots / RAIN.POTS) * 100 },
-        {
-          label: `In bloom ${hud.flowers} of ${RAIN.FLOWERS}`,
-          value: (hud.flowers / RAIN.FLOWERS) * 100,
-          tone: "lift",
-        },
-      ]}
-      scene={<RainScene sim={m.sim} step={m.step} onReady={m.markReady} />}
-      loading="Gathering the rain clouds…"
-      ending={
-        hud.outcome === "bloom"
-          ? { title: "In full bloom.", note: "Every flower on the roof opened." }
-          : hud.outcome === "cracked"
-            ? {
-                title: "Three pots cracked.",
-                note: `${hud.flowers} of ${RAIN.FLOWERS} flowers bloomed. Try again to finish the garden.`,
-              }
-            : {
-                title: "The rain passed.",
-                note: `${hud.flowers} of ${RAIN.FLOWERS} flowers bloomed before the clouds moved on.`,
-              }
-      }
-    >
-      <div className="number-pad" aria-label="Number pad">
-        <output aria-live="polite" aria-label={`Sums falling: ${hud.drops}. Typed so far`}>
-          {hud.typed || "…"}
-        </output>
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
-          <button key={digit} onClick={() => press(digit)}>
-            {digit}
+    <div className="mission-rain">
+      <MissionLayout
+        m={m}
+        status={`${hud.seconds}s left · Score ${hud.score}`}
+        meters={[
+          { label: `Pots left ${hud.pots} of ${RAIN.POTS}`, value: (hud.pots / RAIN.POTS) * 100 },
+          {
+            label: `In bloom ${hud.flowers} of ${RAIN.FLOWERS}`,
+            value: (hud.flowers / RAIN.FLOWERS) * 100,
+            tone: "lift",
+          },
+        ]}
+        scene={<RainScene sim={m.sim} step={m.step} onReady={m.markReady} />}
+        loading="Gathering the rain clouds…"
+        ending={
+          hud.outcome === "bloom"
+            ? { title: "In full bloom.", note: "Every flower on the roof opened." }
+            : hud.outcome === "cracked"
+              ? {
+                  title: "Three pots cracked.",
+                  note: `${hud.flowers} of ${RAIN.FLOWERS} flowers bloomed. Try again to finish the garden.`,
+                }
+              : {
+                  title: "The rain passed.",
+                  note: `${hud.flowers} of ${RAIN.FLOWERS} flowers bloomed before the clouds moved on.`,
+                }
+        }
+      >
+        <div className="number-pad" aria-label="Number pad">
+          <output aria-live="polite" aria-label={`Sums falling: ${hud.drops}. Typed so far`}>
+            {hud.typed || "…"}
+          </output>
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
+            <button key={digit} onClick={() => press(digit)}>
+              {digit}
+            </button>
+          ))}
+          <button aria-label="Rub out" onClick={() => press("back")}>
+            <Delete size={20} />
           </button>
-        ))}
-        <button aria-label="Rub out" onClick={() => press("back")}>
-          <Delete size={20} />
-        </button>
-      </div>
-    </MissionLayout>
+        </div>
+      </MissionLayout>
+    </div>
   );
 }

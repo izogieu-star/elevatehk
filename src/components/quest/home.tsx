@@ -11,8 +11,6 @@ import {
   Sparkles,
   Target,
   Trophy,
-  CloudRain,
-  TramFront,
   ChevronRight,
   Circle,
   CircleCheck,
@@ -30,6 +28,7 @@ import { chapterOf, climbPosition, foundWords, wordsFound } from "@/lib/quest-pa
 import { memoryOf } from "@/lib/memoryEngine";
 import { dueWords } from "@/lib/sessionBuilder";
 import { ReviewReminder } from "./reminder";
+import { RainArt, TramArt } from "./mission-art";
 import { useEffect, useState } from "react";
 export function Home({ account }: { account?: Account }) {
   const session = useQuestSession();
@@ -193,7 +192,11 @@ export function Home({ account }: { account?: Account }) {
               </Link>
             </div>
           </section>
-          <Link to="/learn" search={{ review: true }} className="review-strip">
+          <Link
+            to="/learn"
+            search={{ review: true }}
+            className={`review-strip ${due ? "due" : ""}`}
+          >
             <span className="review-icon">
               <Lightbulb size={23} />
             </span>
@@ -220,9 +223,7 @@ export function Home({ account }: { account?: Account }) {
             </div>
             <div className="game-grid">
               <Link to="/games" search={{ game: "rain" }} className="mini-game">
-                <span className="game-art runner" aria-hidden="true">
-                  <CloudRain size={34} />
-                </span>
+                <RainArt />
                 <div>
                   <span className="tiny-tag">SOLVE THE RAINDROPS.</span>
                   <h3>Rain Garden</h3>
@@ -235,9 +236,7 @@ export function Home({ account }: { account?: Account }) {
                 </span>
               </Link>
               <Link to="/games" search={{ game: "tram" }} className="mini-game number">
-                <span className="game-art glide" aria-hidden="true">
-                  <TramFront size={34} />
-                </span>
+                <TramArt />
                 <div>
                   <span className="tiny-tag">KEEP THE TRAMS APART.</span>
                   <h3>Tram Junction</h3>
