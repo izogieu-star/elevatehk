@@ -14,7 +14,7 @@
 - [x] Writing as an optional +50 XP bonus quest.
 - [x] Leaderboards for everyone under made-up nicknames (weekly XP, stones climbed, each game).
 - [x] Private groups joined by a code, with their own leaderboards (owner chose "Both").
-- [ ] Later sky missions: Star Stones, Firefly Trail, Beacon Keeper, Cargo Sort — next round, once the owner has tried the first three.
+- [ ] Later missions: Beacon Keeper and Cargo Sort (both English) — when the owner asks. Star Stones and Firefly Trail are on hold: the owner wants English-only games for now.
 - [x] Three more word chapters (School and community, Everyday transactions, Expressing opinions), each its own staircase.
 - [x] Half-life memory engine, short review sessions (recognition → recall → use), Memory Stats drawer, opt-in in-app review reminder.
 - [ ] Phone or email review reminders — deferred: no delivery service exists and none may be added without the owner's approval.
@@ -33,3 +33,5 @@
 - [x] Stage one: closest-word and opposite questions in new-words stones and review sessions, guides Lyra and Orion, the angel's congratulation on every finish, and a lighter Today and Learn with tap-to-see info.
 - [x] Stage two: Star Weave, the letter-wheel word game (drag a line through letters, five levels from four to seven letters, hint costing 15 points, shuffle, bonus words); played at 390px, 320px and desktop.
 - [ ] Trim wording on the remaining screens (Games, League, Progress, Settings, writing) — waits for the owner's review of Today and Learn.
+- [x] Scroll Mender, the reading game from the owner's recording (find the wrongly used word in each new sentence, pick its replacement from two cards with meanings; ten original passages over five levels); played at 390px, 320px and desktop.
+- [ ] What happens to the non-English games (Rain Garden, Tram Junction, Lantern Bridge) — waits on the owner's answer; kept visible meanwhile.

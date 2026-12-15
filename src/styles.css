@@ -4493,3 +4493,206 @@ a.climb-step:hover {
     font-size: 14px;
   }
 }
+/* Scroll Mender */
+.game-card.mend {
+  background: linear-gradient(170deg, var(--dawn) 0%, var(--card) 62%);
+}
+.mission-mend .game-stage {
+  height: auto;
+  min-height: 400px;
+  background: linear-gradient(180deg, var(--art-warm) 0%, var(--peach) 100%);
+  touch-action: manipulation;
+}
+.mend-desk {
+  padding: 16px 14px 22px;
+}
+.mend-page {
+  position: relative;
+  max-width: 560px;
+  min-height: 340px;
+  margin: 0 auto;
+  padding: 22px 22px 26px;
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+  text-align: left;
+  animation: rise-in 0.35s ease both;
+}
+.mend-page header {
+  margin-bottom: 12px;
+  text-align: center;
+}
+.mend-page h3 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.mend-page p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  margin-bottom: 6px;
+}
+.mend-page p.now {
+  line-height: 2.15;
+  color: var(--foreground);
+  animation: rise-in 0.3s ease both;
+}
+.mend-page u {
+  text-decoration-color: var(--gold-ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.mend-page.review p {
+  color: var(--foreground);
+}
+.mend-page.review u {
+  background: var(--gold);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.mend-word {
+  padding: 5px 2px;
+  margin: 0 -2px;
+  border-radius: 5px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.mend-word:hover {
+  background: var(--sage);
+}
+.mend-word:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.mend-word.picked {
+  background: var(--gold);
+  box-shadow: inset 0 -2px 0 var(--gold-ink);
+  font-weight: 600;
+  transition: none;
+}
+.mend-stamp {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  border: 2px dashed var(--primary);
+  border-radius: 999px;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  animation: pop-in 0.3s ease both;
+}
+.mend-tray {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 92px;
+  margin: 0 0 10px;
+}
+.mend-count {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 52px;
+  align-content: center;
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: var(--gold);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 700;
+}
+.mend-count b {
+  display: contents;
+}
+.mend-count small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.mend-count.done {
+  background: var(--sage);
+  color: var(--primary);
+}
+.mend-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+}
+.mend-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 0 10px 0 0;
+  border-radius: 12px;
+  border: 2px solid color-mix(in oklch, var(--primary) 28%, transparent);
+  background: var(--card);
+  box-shadow: 0 3px 0 color-mix(in oklch, var(--primary) 18%, transparent);
+  animation: pop-in 0.22s ease both;
+}
+.mend-card > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 4px 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.mend-card > button:first-child span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--primary);
+  font-size: 11px;
+}
+.mend-card:hover {
+  border-color: var(--primary);
+}
+.mend-note {
+  min-height: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.mend-note.slip {
+  color: var(--gold-ink-deep);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mend-page,
+  .mend-page p.now,
+  .mend-stamp,
+  .mend-card {
+    animation: none;
+  }
+}
+@media (max-width: 380px) {
+  .mend-desk {
+    padding: 10px 8px 16px;
+  }
+  .mend-page {
+    padding: 18px 14px 22px;
+  }
+  .mend-page p {
+    font-size: 16px;
+  }
+}

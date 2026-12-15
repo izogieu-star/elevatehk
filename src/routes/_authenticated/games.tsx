@@ -14,6 +14,7 @@ import {
   Layers,
   Lock,
   Pause,
+  ScrollText,
   Sparkles,
   TramFront,
   Play,
@@ -38,6 +39,7 @@ import TramGame from "@/components/quest/games/tram";
 import LanternGame from "@/components/quest/games/lantern";
 import MatchGame from "@/components/quest/games/match";
 import WeaveGame from "@/components/quest/games/weave";
+import MendGame from "@/components/quest/games/mend";
 import { foundWords } from "@/lib/quest-path";
 import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
@@ -51,6 +53,7 @@ const ART = {
   tram: TramFront,
   lantern: Lamp,
   weave: Sparkles,
+  mend: ScrollText,
 };
 export const Route = createFileRoute("/_authenticated/games")({
   validateSearch: z.object({ game: z.string().optional() }),
@@ -95,8 +98,10 @@ function Games() {
             <TramGame />
           ) : selected === "lantern" ? (
             <LanternGame />
-          ) : (
+          ) : selected === "weave" ? (
             <WeaveGame />
+          ) : (
+            <MendGame start={account.progress.find((p) => p.game === "mend")?.stage ?? 1} />
           )}
         </div>
       ) : (

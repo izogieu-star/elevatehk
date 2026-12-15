@@ -64,6 +64,13 @@
       "when": 1797220959714,
       "tag": "0008_allow_star_weave_game",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797319771574,
+      "tag": "0009_allow_scroll_mender_game",
+      "breakpoints": true
     }
   ]
 }

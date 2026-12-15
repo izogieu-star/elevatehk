@@ -63,6 +63,15 @@ export const GAMES = [
     kind: "mission",
     track: "secondary",
   },
+  {
+    id: "mend",
+    title: "Scroll Mender",
+    mission: "Find the word that doesn’t belong in each sentence and set the right one in its place.",
+    skills: ["Reading", "Vocabulary"],
+    seconds: 90,
+    kind: "mission",
+    track: "secondary",
+  },
 ] as const;
 export type GameId = (typeof GAMES)[number]["id"];
 export const GAME_IDS = GAMES.map((g) => g.id) as [GameId, ...GameId[]];
