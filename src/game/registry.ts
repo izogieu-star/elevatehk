@@ -74,6 +74,13 @@ export const GAMES = [
   },
 ] as const;
 export type GameId = (typeof GAMES)[number]["id"];
+/**
+ * Games put away for now: the owner wants English-only games. They stay in GAMES so saved
+ * scores and progress remain valid, but no screen offers them.
+ */
+export const SHELVED: readonly GameId[] = ["rain", "tram", "lantern"];
+/** The games a learner can see and play. */
+export const OPEN_GAMES = GAMES.filter((g) => !SHELVED.includes(g.id));
 export const GAME_IDS = GAMES.map((g) => g.id) as [GameId, ...GameId[]];
 export const MISSION_GAMES: readonly GameId[] = GAMES.filter((g) => g.kind === "mission").map(
   (g) => g.id,

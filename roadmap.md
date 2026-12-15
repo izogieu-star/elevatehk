@@ -34,4 +34,4 @@
 - [x] Stage two: Star Weave, the letter-wheel word game (drag a line through letters, five levels from four to seven letters, hint costing 15 points, shuffle, bonus words); played at 390px, 320px and desktop.
 - [ ] Trim wording on the remaining screens (Games, League, Progress, Settings, writing) — waits for the owner's review of Today and Learn.
 - [x] Scroll Mender, the reading game from the owner's recording (find the wrongly used word in each new sentence, pick its replacement from two cards with meanings; ten original passages over five levels); played at 390px, 320px and desktop.
-- [ ] What happens to the non-English games (Rain Garden, Tram Junction, Lantern Bridge) — waits on the owner's answer; kept visible meanwhile.
+- [x] Non-English games (Rain Garden, Tram Junction, Lantern Bridge) hidden from Games, Today and League at the owner's request; saved scores kept.

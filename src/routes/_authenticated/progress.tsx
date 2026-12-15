@@ -97,8 +97,8 @@ function Progress() {
       <div className="panel" style={{ marginTop: 24 }}>
         <h2>How your rhythm works</h2>
         <p style={{ marginTop: 15, fontSize: 12 }}>
-          A climbed or replayed stone, a review, or a finished sky mission (Rain Garden, Tram
-          Junction, Lantern Bridge) keeps your streak going; the word games alone don’t. Writing is
+          A climbed or replayed stone, a review, or a finished mission (Star Weave, Scroll
+          Mender) keeps your streak going; the word games alone don’t. Writing is
           an optional bonus and is never needed. Your streak-saver can protect one missed day each
           week. Daily and weekly boundaries follow Hong Kong time. New stone: 20 XP · Replayed stone
           or review: 10 XP · Bonus writing feedback: 50 XP · Meaningful revision: 15 XP · Games: 5

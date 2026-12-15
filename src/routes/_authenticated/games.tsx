@@ -24,7 +24,7 @@ import { feedback } from "@/lib/feedback";
 import { mulberry32, practised, type Rng } from "@/game/sim/questions";
 import { createRunner, currentGate, steer, stepRunner, type RunnerState } from "@/game/sim/runner";
 import { answerGlide, createGlide, stepGlide, type GlideState } from "@/game/sim/glide";
-import { GAMES, type GameId } from "@/game/registry";
+import { OPEN_GAMES, type GameId } from "@/game/registry";
 import { Shell, SectionTitle } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
 import {
@@ -75,7 +75,7 @@ function Games() {
   // Word games only use words the learner has already uncovered on the staircase.
   const words = foundWords(content.words, account.steps);
   const wordsReady = words.length >= MATCH.MIN_WORDS;
-  const chosen = GAMES.find((g) => g.id === game);
+  const chosen = OPEN_GAMES.find((g) => g.id === game);
   const selected: GameId | null =
     chosen && (chosen.kind === "mission" || wordsReady) ? chosen.id : null;
   return (
@@ -109,10 +109,10 @@ function Games() {
           <SectionTitle
             eyebrow="A PLAYFUL LITTLE PAUSE"
             title="Pick a mission."
-            description="Short 3D challenges for your words, numbers and wits. Each one has a job to finish."
+            description="Short English challenges for your words and reading. Each one has a job to finish."
           />
           <div className="game-selection">
-            {GAMES.map((g) => {
+            {OPEN_GAMES.map((g) => {
               const Icon = ART[g.id];
               const saved = account.progress.find((p) => p.game === g.id);
               return (

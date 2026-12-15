@@ -28,7 +28,7 @@ import { chapterOf, climbPosition, foundWords, wordsFound } from "@/lib/quest-pa
 import { memoryOf } from "@/lib/memoryEngine";
 import { dueWords } from "@/lib/sessionBuilder";
 import { ReviewReminder } from "./reminder";
-import { RainArt, TramArt } from "./mission-art";
+import { ScrollArt, WeaveArt } from "./mission-art";
 import { InfoTip } from "./info-tip";
 import { useEffect, useState } from "react";
 export function Home({ account }: { account?: Account }) {
@@ -206,26 +206,26 @@ export function Home({ account }: { account?: Account }) {
               </Link>
             </div>
             <div className="game-grid">
-              <Link to="/games" search={{ game: "rain" }} className="mini-game">
-                <RainArt />
+              <Link to="/games" search={{ game: "mend" }} className="mini-game">
+                <ScrollArt />
                 <div>
-                  <span className="tiny-tag">SOLVE THE RAINDROPS.</span>
-                  <h3>Rain Garden</h3>
+                  <span className="tiny-tag">FIX THE WRONG WORD.</span>
+                  <h3>Scroll Mender</h3>
                   <p>
-                    75 seconds <span>·</span> +5 XP
+                    90 seconds <span>·</span> +5 XP
                   </p>
                 </div>
                 <span className="game-arrow">
                   <ArrowUpRight size={18} />
                 </span>
               </Link>
-              <Link to="/games" search={{ game: "tram" }} className="mini-game number">
-                <TramArt />
+              <Link to="/games" search={{ game: "weave" }} className="mini-game number">
+                <WeaveArt />
                 <div>
-                  <span className="tiny-tag">KEEP THE TRAMS APART.</span>
-                  <h3>Tram Junction</h3>
+                  <span className="tiny-tag">WEAVE LETTERS INTO WORDS.</span>
+                  <h3>Star Weave</h3>
                   <p>
-                    80 seconds <span>·</span> +5 XP
+                    90 seconds <span>·</span> +5 XP
                   </p>
                 </div>
                 <span className="game-arrow">

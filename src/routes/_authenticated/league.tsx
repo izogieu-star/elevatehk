@@ -13,7 +13,7 @@ import {
 } from "@/lib/quest-queries";
 import { createGroup, joinGroup, leaveGroup } from "@/lib/quest.functions";
 import { GROUP_LIMITS } from "@/lib/quest-rules";
-import { GAMES } from "@/game/registry";
+import { OPEN_GAMES } from "@/game/registry";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { feedback } from "@/lib/feedback";
 import { pageHead } from "@/lib/head";
@@ -21,7 +21,7 @@ import { pageHead } from "@/lib/head";
 const BOARDS: { id: Board; label: string; unit: string; about: string }[] = [
   { id: "xp", label: "Studies most", unit: "XP this week", about: "XP earned since Monday." },
   { id: "climb", label: "Highest climber", unit: "stones", about: "Stones climbed in Section 1." },
-  ...GAMES.map((g) => ({
+  ...OPEN_GAMES.map((g) => ({
     id: g.id,
     label: g.title,
     unit: "best score",

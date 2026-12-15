@@ -107,3 +107,55 @@ export function TramArt() {
     </Frame>
   );
 }
+/** Scroll Mender: an open scroll with one word marked out in gold. */
+export function ScrollArt() {
+  return (
+    <Frame>
+      <rect width="96" height="96" style={fill("art-warm")} />
+      <rect y="62" width="96" height="34" style={fill("peach")} />
+      <rect x="20" y="16" width="56" height="64" rx="4" style={fill("card")} />
+      <rect x="14" y="12" width="68" height="10" rx="5" style={fill("stone")} />
+      <rect x="14" y="74" width="68" height="10" rx="5" style={fill("stone")} />
+      <g style={fill("art-near")}>
+        <rect x="28" y="30" width="40" height="4" rx="2" />
+        <rect x="28" y="40" width="12" height="4" rx="2" />
+        <rect x="60" y="40" width="8" height="4" rx="2" />
+        <rect x="28" y="50" width="40" height="4" rx="2" />
+        <rect x="28" y="60" width="26" height="4" rx="2" />
+      </g>
+      {/* the word to mend */}
+      <rect x="42" y="37" width="16" height="10" rx="3" style={fill("gold")} />
+      <rect x="44" y="40" width="12" height="4" rx="2" style={fill("gold-ink")} />
+    </Frame>
+  );
+}
+/** Star Weave: a ring of letter stones joined by one bright line. */
+export function WeaveArt() {
+  const stones: [number, number][] = [
+    [48, 20],
+    [72, 38],
+    [63, 68],
+    [33, 68],
+    [24, 38],
+  ];
+  return (
+    <Frame>
+      <rect width="96" height="96" style={fill("lavender")} />
+      <rect y="52" width="96" height="44" style={fill("sky")} />
+      <path
+        d="M24 38 L48 20 L63 68 L33 68"
+        fill="none"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={stroke("gold-ink")}
+      />
+      {stones.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="10" style={fill(i === 1 ? "card" : "primary")} />
+      ))}
+      {stones.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="3.5" style={fill(i === 1 ? "art-near" : "gold")} />
+      ))}
+    </Frame>
+  );
+}

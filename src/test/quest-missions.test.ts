@@ -20,7 +20,7 @@ import {
   MATCH,
   type MatchState,
 } from "@/game/sim/match";
-import { GAMES, MISSION_GAMES } from "@/game/registry";
+import { GAMES, MISSION_GAMES, OPEN_GAMES } from "@/game/registry";
 const DT = 1 / 60;
 const words = ["privacy", "device", "online", "digital", "network", "impact"].map((word) => ({
   id: word,
@@ -319,6 +319,10 @@ describe("games hall", () => {
       "mend",
     ]);
     expect(MISSION_GAMES).toEqual(["rain", "tram", "lantern", "weave", "mend"]);
+  });
+  it("offers only the English games, keeping the hidden ones valid for their saved scores", () => {
+    expect(OPEN_GAMES.map((g) => g.id)).toEqual(["runner", "glide", "match", "weave", "mend"]);
+    expect(GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(["rain", "tram", "lantern"]));
   });
 });
 describe("mission rewards", () => {
