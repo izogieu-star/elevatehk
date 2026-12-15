@@ -27,6 +27,7 @@ import { ErrorNotice } from "./shell";
 import { MemoryStats } from "./memory-stats";
 import { AngelCheer, Guide } from "./guide";
 import { InfoTip } from "./info-tip";
+import { Pronounce, SaySentence } from "./say";
 type Given = { wordId: string; mode: Mode; answer: string; hinted: boolean; ms: number };
 const LABEL: Record<Mode, string> = {
   recognition: "CHOOSE THE MATCHING MEANING",
@@ -289,6 +290,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
         {mode === "recognition" || pair ? (
           <>
             <h2>{w.word}</h2>
+            <Pronounce word={w} />
             <span className="word-part">{w.part}</span>
           </>
         ) : mode === "recall" ? (
@@ -300,7 +302,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
           </>
         ) : (
           <>
-            <p className="example">{sentence}</p>
+            <SaySentence className="example" text={sentence} />
             <span className="word-part">{w.part}</span>
           </>
         )}

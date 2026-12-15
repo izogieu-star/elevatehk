@@ -1,5 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getAccount, getContent, getGroups, getLeaderboard } from "./quest.functions";
+import { getAccount, getContent, getGroups, getLeaderboard, getStories } from "./quest.functions";
+export const storiesOptions = () =>
+  queryOptions({ queryKey: ["quest-stories"], queryFn: () => getStories(), staleTime: 3600000 });
+export type Story = Awaited<ReturnType<typeof getStories>>[number];
 export const contentOptions = () =>
   queryOptions({ queryKey: ["quest-content"], queryFn: () => getContent(), staleTime: 3600000 });
 export const accountOptions = () =>

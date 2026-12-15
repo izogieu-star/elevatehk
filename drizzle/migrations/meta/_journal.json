@@ -71,6 +71,20 @@
       "when": 1797319771574,
       "tag": "0009_allow_scroll_mender_game",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797321210287,
+      "tag": "0010_primary_track_and_word_sounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797321846074,
+      "tag": "0011_primary_stories",
+      "breakpoints": true
     }
   ]
 }

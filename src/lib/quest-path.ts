@@ -12,9 +12,17 @@ export type Step = {
   /** Pairs to clear in a match sprint for the stone to count. */
   goal?: number;
 };
+/** The two sides of the app: Primary (ages 6–12) and Secondary (ages 12–18). */
+export type Track = "primary" | "secondary";
+export const TRACKS: readonly Track[] = ["primary", "secondary"];
+export const TRACK_LABEL: Record<Track, string> = { primary: "Primary", secondary: "Secondary" };
+export function trackOf(value?: string | null): Track {
+  return value === "primary" ? "primary" : "secondary";
+}
 export type Chapter = {
   /** The id of the chapter's word set. */
   id: string;
+  track: Track;
   title: string;
   topic: string;
   blurb: string;
@@ -112,6 +120,7 @@ export const DEFAULT_CHAPTER = "digital-world";
 export const CHAPTERS: readonly Chapter[] = [
   {
     id: DEFAULT_CHAPTER,
+    track: "secondary",
     title: "Our digital world",
     topic: "Technology",
     blurb: "The words to talk about technology, confidently.",
@@ -120,6 +129,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: "school-community",
+    track: "secondary",
     title: "School and community",
     topic: "School life",
     blurb: "Words for clubs, teamwork and the neighbourhood around you.",
@@ -128,6 +138,7 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: "everyday-transactions",
+    track: "secondary",
     title: "Everyday transactions",
     topic: "Shopping and money",
     blurb: "Words for paying, returning and asking at the counter.",
@@ -136,13 +147,49 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: "expressing-opinions",
+    track: "secondary",
     title: "Expressing opinions",
     topic: "Discussion",
     blurb: "Words for saying what you think, and why.",
     size: 10,
     steps: stones("eo", [3, 6, 8, 10], 5),
   },
+  {
+    id: "p-my-day",
+    track: "primary",
+    title: "My day",
+    topic: "Every day",
+    blurb: "Words for mornings, meals and school days.",
+    size: 10,
+    steps: stones("pd", [3, 6, 8, 10], 5),
+  },
+  {
+    id: "p-animals",
+    track: "primary",
+    title: "Animals and nature",
+    topic: "Nature",
+    blurb: "Words for creatures big and small.",
+    size: 10,
+    steps: stones("pa", [3, 6, 8, 10], 5),
+  },
+  {
+    id: "p-feelings",
+    track: "primary",
+    title: "Feelings and friends",
+    topic: "Feelings",
+    blurb: "Words for how you feel.",
+    size: 10,
+    steps: stones("pf", [3, 6, 8, 10], 5),
+  },
 ];
+/** A track's chapters, in order. A learner only ever sees the chapters of their own track. */
+export function chaptersOf(track: Track): Chapter[] {
+  return CHAPTERS.filter((c) => c.track === track);
+}
+/** A chapter's number among the chapters of its track, from 1. */
+export function sectionOf(chapter: Chapter) {
+  return chaptersOf(chapter.track).indexOf(chapter) + 1;
+}
 /** The chapter with this id, or the first chapter when the id is unknown. */
 export function chapterOf(id?: string | null): Chapter {
   return CHAPTERS.find((c) => c.id === id) ?? CHAPTERS[0]!;
@@ -170,6 +217,19 @@ export function climbPosition(done: readonly string[], chapter: Chapter) {
   }
   return n;
 }
+/**
+ * The chapter to open when a learner moves to a track: one they have started and not
+ * finished, else the first they have not finished, else the track's first.
+ */
+export function chapterFor(track: Track, done: readonly string[]): Chapter {
+  const all = chaptersOf(track);
+  const at = (c: Chapter) => climbPosition(done, c);
+  return (
+    all.find((c) => at(c) > 0 && at(c) < PATH_LENGTH) ??
+    all.find((c) => at(c) < PATH_LENGTH) ??
+    all[0]!
+  );
+}
 export function nextStep(done: readonly string[], chapter: Chapter) {
   return chapter.steps[climbPosition(done, chapter)] ?? null;
 }
@@ -193,9 +253,16 @@ export function stepWords<T extends Placed>(index: number, words: readonly T[], 
   const step = chapter.steps[index];
   return step ? chapterWords(words, chapter).slice(step.words[0], step.words[1]) : [];
 }
-/** Every word the learner has uncovered so far, across all chapters. Nothing else may be shown. */
-export function foundWords<T extends Placed>(words: readonly T[], done: readonly string[]): T[] {
-  return CHAPTERS.flatMap((chapter) =>
+/**
+ * Every word the learner has uncovered so far, across all chapters, or across one track's
+ * chapters when a track is given. Nothing else may be shown.
+ */
+export function foundWords<T extends Placed>(
+  words: readonly T[],
+  done: readonly string[],
+  track?: Track,
+): T[] {
+  return (track ? chaptersOf(track) : CHAPTERS).flatMap((chapter) =>
     chapterWords(words, chapter).slice(0, wordsFound(climbPosition(done, chapter), chapter)),
   );
 }

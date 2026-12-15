@@ -277,6 +277,7 @@ export type Database = {
           reminder_seen: string | null
           reminder_time: string | null
           show_on_boards: boolean
+          track: string
         }
         ComputedFields: never
         Insert: {
@@ -293,6 +294,7 @@ export type Database = {
           reminder_seen?: string | null
           reminder_time?: string | null
           show_on_boards?: boolean
+          track?: string
         }
         Update: {
           age_band?: string | null
@@ -308,6 +310,44 @@ export type Database = {
           reminder_seen?: string | null
           reminder_time?: string | null
           show_on_boards?: boolean
+          track?: string
+        }
+        Relationships: []
+      }
+      stories: {
+        Row: {
+          body: string
+          glossary: NonNullable<Json>
+          id: string
+          level: number
+          picture: string
+          position: number
+          questions: NonNullable<Json>
+          title: string
+          title_zh: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          glossary?: NonNullable<Json>
+          id: string
+          level: number
+          picture: string
+          position: number
+          questions?: NonNullable<Json>
+          title: string
+          title_zh: string
+        }
+        Update: {
+          body?: string
+          glossary?: NonNullable<Json>
+          id?: string
+          level?: number
+          picture?: string
+          position?: number
+          questions?: NonNullable<Json>
+          title?: string
+          title_zh?: string
         }
         Relationships: []
       }
@@ -442,9 +482,12 @@ export type Database = {
           example: string
           gloss: string
           id: string
+          ipa: string | null
           meaning: string
           part: string
+          picture: string | null
           position: number
+          say: string | null
           synonyms: string[]
           usage_tip: string | null
           word: string
@@ -459,9 +502,12 @@ export type Database = {
           example: string
           gloss: string
           id: string
+          ipa?: string | null
           meaning: string
           part: string
+          picture?: string | null
           position: number
+          say?: string | null
           synonyms?: string[]
           usage_tip?: string | null
           word: string
@@ -475,9 +521,12 @@ export type Database = {
           example?: string
           gloss?: string
           id?: string
+          ipa?: string | null
           meaning?: string
           part?: string
+          picture?: string | null
           position?: number
+          say?: string | null
           synonyms?: string[]
           usage_tip?: string | null
           word?: string

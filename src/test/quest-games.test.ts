@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   canPlay,
   chapterOf,
+  chaptersOf,
   climbPosition,
   findStep,
   foundWords,
@@ -59,7 +60,7 @@ describe("staircase path", () => {
     expect(wordsFound(PATH_LENGTH, first)).toBe(12);
   });
   it("has four chapters of ten stones, each with its own stone names", () => {
-    expect(CHAPTERS.map((c) => c.id)).toEqual([
+    expect(chaptersOf("secondary").map((c) => c.id)).toEqual([
       "digital-world",
       "school-community",
       "everyday-transactions",

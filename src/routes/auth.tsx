@@ -131,7 +131,7 @@ function Auth() {
           <p>
             {mode === "forgot"
               ? "We’ll send a link to reset your password."
-              : "English learning, at your pace. Made for Hong Kong secondary students."}
+              : "English learning, at your pace. Made for Hong Kong primary and secondary students."}
           </p>
           {mode !== "forgot" && (
             <>

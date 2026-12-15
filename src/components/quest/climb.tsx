@@ -3,8 +3,8 @@ import { ArrowRight, ArrowUp, Check, Gem, Lock, Mountain, RotateCcw } from "luci
 import { useState } from "react";
 import type { Account } from "@/lib/quest-queries";
 import {
-  CHAPTERS,
   PATH_LENGTH,
+  sectionOf,
   chapterOf,
   climbPosition,
   standingStone,
@@ -31,7 +31,7 @@ const KIND = {
  */
 export function ClimbPanel({ account }: { account: Account }) {
   const chapter = chapterOf(account.profile.chapter);
-  const section = CHAPTERS.indexOf(chapter) + 1;
+  const section = sectionOf(chapter);
   const position = previewPosition() ?? climbPosition(account.steps, chapter);
   const top = Math.min(position, PATH_LENGTH - 1);
   const [picked, setPicked] = useState<number | null>(null);

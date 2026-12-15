@@ -8,7 +8,6 @@ import {
   Trophy,
   Settings2,
   ArrowUpRight,
-  ChevronDown,
   Flame,
   Sparkles,
   LogOut,
@@ -20,6 +19,7 @@ import { feedback, primeAudio, setSoundOn, useSoundOn } from "@/lib/feedback";
 import { SkyLayers } from "./sky";
 import { ElevateLogo } from "./elevate-mascot";
 import { useQuestSession } from "./session";
+import { TrackSwitch, useTrackTheme } from "./track";
 import { supabase } from "@/integrations/supabase/client";
 const links = [
   { to: "/dashboard", label: "Today", icon: House },
@@ -56,6 +56,7 @@ export function Shell({
   const query = useQueryClient();
   const navigate = useNavigate();
   const soundOn = useSoundOn();
+  useTrackTheme();
   useEffect(() => {
     // Browsers only allow sound after a tap or key press.
     window.addEventListener("pointerdown", primeAudio);
@@ -117,10 +118,7 @@ export function Shell({
             My learning space <span>/</span> <b>{active}</b>
           </span>
           <div className="topbar-right">
-            <span className="track-pill">
-              <span />
-              Secondary <ChevronDown size={13} />
-            </span>
+            <TrackSwitch />
             <button
               className="sound-toggle"
               aria-pressed={!soundOn}

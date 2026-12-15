@@ -21,6 +21,8 @@ import { Route as AuthenticatedLeagueRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedLearnRouteImport } from './routes/_authenticated/learn'
 import { Route as AuthenticatedProgressRouteImport } from './routes/_authenticated/progress'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedSoundsRouteImport } from './routes/_authenticated/sounds'
+import { Route as AuthenticatedStoriesRouteImport } from './routes/_authenticated/stories'
 import { Route as AuthenticatedWritingRouteImport } from './routes/_authenticated/writing'
 import { Route as ApiPublicParentConsentRouteImport } from './routes/api/public/parent-consent'
 
@@ -83,6 +85,16 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSoundsRoute = AuthenticatedSoundsRouteImport.update({
+  id: '/sounds',
+  path: '/sounds',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStoriesRoute = AuthenticatedStoriesRouteImport.update({
+  id: '/stories',
+  path: '/stories',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWritingRoute = AuthenticatedWritingRouteImport.update({
   id: '/writing',
   path: '/writing',
@@ -106,6 +118,8 @@ export interface FileRoutesByFullPath {
   '/learn': typeof AuthenticatedLearnRoute
   '/progress': typeof AuthenticatedProgressRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/sounds': typeof AuthenticatedSoundsRoute
+  '/stories': typeof AuthenticatedStoriesRoute
   '/writing': typeof AuthenticatedWritingRoute
   '/api/public/parent-consent': typeof ApiPublicParentConsentRoute
 }
@@ -121,6 +135,8 @@ export interface FileRoutesByTo {
   '/learn': typeof AuthenticatedLearnRoute
   '/progress': typeof AuthenticatedProgressRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/sounds': typeof AuthenticatedSoundsRoute
+  '/stories': typeof AuthenticatedStoriesRoute
   '/writing': typeof AuthenticatedWritingRoute
   '/api/public/parent-consent': typeof ApiPublicParentConsentRoute
 }
@@ -138,6 +154,8 @@ export interface FileRoutesById {
   '/_authenticated/learn': typeof AuthenticatedLearnRoute
   '/_authenticated/progress': typeof AuthenticatedProgressRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/sounds': typeof AuthenticatedSoundsRoute
+  '/_authenticated/stories': typeof AuthenticatedStoriesRoute
   '/_authenticated/writing': typeof AuthenticatedWritingRoute
   '/api/public/parent-consent': typeof ApiPublicParentConsentRoute
 }
@@ -155,6 +173,8 @@ export interface FileRouteTypes {
     | '/learn'
     | '/progress'
     | '/settings'
+    | '/sounds'
+    | '/stories'
     | '/writing'
     | '/api/public/parent-consent'
   fileRoutesByTo: FileRoutesByTo
@@ -170,6 +190,8 @@ export interface FileRouteTypes {
     | '/learn'
     | '/progress'
     | '/settings'
+    | '/sounds'
+    | '/stories'
     | '/writing'
     | '/api/public/parent-consent'
   id:
@@ -186,6 +208,8 @@ export interface FileRouteTypes {
     | '/_authenticated/learn'
     | '/_authenticated/progress'
     | '/_authenticated/settings'
+    | '/_authenticated/sounds'
+    | '/_authenticated/stories'
     | '/_authenticated/writing'
     | '/api/public/parent-consent'
   fileRoutesById: FileRoutesById
@@ -286,6 +310,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/sounds': {
+      id: '/_authenticated/sounds'
+      path: '/sounds'
+      fullPath: '/sounds'
+      preLoaderRoute: typeof AuthenticatedSoundsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/stories': {
+      id: '/_authenticated/stories'
+      path: '/stories'
+      fullPath: '/stories'
+      preLoaderRoute: typeof AuthenticatedStoriesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/writing': {
       id: '/_authenticated/writing'
       path: '/writing'
@@ -310,6 +348,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLearnRoute: typeof AuthenticatedLearnRoute
   AuthenticatedProgressRoute: typeof AuthenticatedProgressRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedSoundsRoute: typeof AuthenticatedSoundsRoute
+  AuthenticatedStoriesRoute: typeof AuthenticatedStoriesRoute
   AuthenticatedWritingRoute: typeof AuthenticatedWritingRoute
 }
 
@@ -320,6 +360,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLearnRoute: AuthenticatedLearnRoute,
   AuthenticatedProgressRoute: AuthenticatedProgressRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedSoundsRoute: AuthenticatedSoundsRoute,
+  AuthenticatedStoriesRoute: AuthenticatedStoriesRoute,
   AuthenticatedWritingRoute: AuthenticatedWritingRoute,
 }
 

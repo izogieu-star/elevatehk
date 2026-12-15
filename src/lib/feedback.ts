@@ -146,12 +146,27 @@ export function feedback(kind: Feedback) {
   else if (kind === "bump") clip("fall", 0.7, 0.6);
   else [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.11, 0.5, 0.2));
 }
-/** Say an English word aloud with the device's own voice. Silent when sound is muted. */
-export function speak(text: string) {
-  if (typeof window === "undefined" || !getSoundOn() || !("speechSynthesis" in window)) return;
+/**
+ * Say English aloud with the device's own British voice. Silent when sound is muted;
+ * returns whether anything was said, so a button can tell the learner why it stayed quiet.
+ */
+export function speak(text: string, slow = false) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  if (!getSoundOn()) return false;
   const line = new SpeechSynthesisUtterance(text);
   line.lang = "en-GB";
-  line.rate = 0.9;
+  const british = window.speechSynthesis.getVoices().find((v) => v.lang === "en-GB");
+  if (british) line.voice = british;
+  line.rate = slow ? 0.7 : 0.9;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(line);
+  return true;
+}
+/** A sentence with a gap, as it should be read aloud. */
+export function spoken(text: string) {
+  return text.replace(/_{2,}/g, "blank");
+}
+/** Stops anything being read aloud. */
+export function hush() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }

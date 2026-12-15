@@ -16,6 +16,8 @@ import {
   CircleCheck,
   Users,
   ShieldCheck,
+  Ear,
+  BookOpenText,
 } from "lucide-react";
 import { ElevateMascot } from "./elevate-mascot";
 import { useQuestSession } from "./session";
@@ -24,7 +26,7 @@ import { ClimbPanel } from "./climb";
 import type { Account } from "@/lib/quest-queries";
 import { contentOptions, statsOf } from "@/lib/quest-queries";
 import { useQuery } from "@tanstack/react-query";
-import { chapterOf, climbPosition, foundWords, wordsFound } from "@/lib/quest-path";
+import { chapterOf, climbPosition, foundWords, trackOf, wordsFound } from "@/lib/quest-path";
 import { memoryOf } from "@/lib/memoryEngine";
 import { dueWords } from "@/lib/sessionBuilder";
 import { ReviewReminder } from "./reminder";
@@ -45,13 +47,14 @@ export function Home({ account }: { account?: Account }) {
   const due =
     account && content.data && now !== null
       ? dueWords(
-          foundWords(content.data.words, account.steps).map((w) => ({
+          foundWords(content.data.words, account.steps, trackOf(account.profile.track)).map((w) => ({
             id: w.id,
             memory: memoryOf(account.reviews.find((r) => r.word_id === w.id)),
           })),
           now,
         ).length
       : 0;
+  const primary = trackOf(account?.profile.track) === "primary";
   const chapter = chapterOf(account?.profile.chapter);
   const found = wordsFound(climbPosition(account?.steps ?? [], chapter), chapter);
   const quests = [
@@ -163,22 +166,55 @@ export function Home({ account }: { account?: Account }) {
                   <span style={{ width: `${(found / chapter.size) * 100}%` }} />
                 </div>
               </Link>
-              <Link to="/writing" className="lesson-card">
-                <div className="card-top">
-                  <span className="activity-icon peach">
-                    <PencilLine size={23} />
-                  </span>
-                  <span className="tiny-tag">BONUS QUEST · OPTIONAL</span>
-                  <ArrowUpRight size={17} />
-                </div>
-                <h3>A little less screen time</h3>
-                <div className="lesson-bottom">
-                  <span>
-                    HKDSE-style <span>·</span> 7 min
-                  </span>
-                  <span className="reward">+50 XP</span>
-                </div>
-              </Link>
+              {primary ? (
+                <>
+                  <Link to="/sounds" className="lesson-card">
+                    <div className="card-top">
+                      <span className="activity-icon yellow">
+                        <Ear size={23} />
+                      </span>
+                      <span className="tiny-tag">LETTER SOUNDS</span>
+                      <ArrowUpRight size={17} />
+                    </div>
+                    <h3>Say it. Blend it.</h3>
+                    <div className="lesson-bottom">
+                      <span>10 questions</span>
+                      <span className="reward">+20 XP</span>
+                    </div>
+                  </Link>
+                  <Link to="/stories" className="lesson-card">
+                    <div className="card-top">
+                      <span className="activity-icon peach">
+                        <BookOpenText size={23} />
+                      </span>
+                      <span className="tiny-tag">SHORT STORIES</span>
+                      <ArrowUpRight size={17} />
+                    </div>
+                    <h3>Read with me</h3>
+                    <div className="lesson-bottom">
+                      <span>Tap a word to hear it</span>
+                      <span className="reward">+20 XP</span>
+                    </div>
+                  </Link>
+                </>
+              ) : (
+                <Link to="/writing" className="lesson-card">
+                  <div className="card-top">
+                    <span className="activity-icon peach">
+                      <PencilLine size={23} />
+                    </span>
+                    <span className="tiny-tag">BONUS QUEST · OPTIONAL</span>
+                    <ArrowUpRight size={17} />
+                  </div>
+                  <h3>A little less screen time</h3>
+                  <div className="lesson-bottom">
+                    <span>
+                      HKDSE-style <span>·</span> 7 min
+                    </span>
+                    <span className="reward">+50 XP</span>
+                  </div>
+                </Link>
+              )}
             </div>
           </section>
           <Link

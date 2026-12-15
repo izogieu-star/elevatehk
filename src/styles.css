@@ -4696,3 +4696,490 @@ a.climb-step:hover {
     font-size: 16px;
   }
 }
+/* Read-aloud buttons and sound guides, used on both tracks. */
+.say-wrap {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.say-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--primary);
+}
+/* The tap area reaches 44px without making the button look heavy. */
+.say-button::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.say-button:hover {
+  background: var(--sage);
+  border-color: var(--primary);
+}
+.say-button:active {
+  transform: scale(0.92);
+}
+.say-muted {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 11px;
+  font-weight: 600;
+  font-style: normal;
+}
+.pronounce {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 8px 0 10px;
+  font-style: normal;
+}
+.pronounce-say {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: var(--primary);
+  font-size: 15px;
+  letter-spacing: 0.3px;
+}
+.pronounce-say small {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  opacity: 0.8;
+}
+.pronounce-ipa {
+  font-family: "Lucida Sans Unicode", "DejaVu Sans", "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.answer-feedback .pronounce {
+  justify-content: flex-start;
+  margin: 10px 0 0;
+}
+.say-sentence {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: left;
+}
+.say-sentence > span:first-child {
+  min-width: 0;
+}
+.word-picture {
+  display: block;
+  font-size: 54px;
+  line-height: 1;
+  margin-top: 12px;
+}
+.word-collection .say-it {
+  font-size: 11px;
+  color: var(--primary);
+  letter-spacing: 0.3px;
+}
+button.track-pill {
+  cursor: pointer;
+  color: inherit;
+  min-height: 34px;
+}
+button.track-pill:hover {
+  border-color: var(--primary);
+}
+.track-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.track-menu [role="menuitem"] > span {
+  display: grid;
+}
+.track-menu small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+/*
+ * The Primary look: the same app, drawn for ages 6–12. Brighter colours, rounder corners,
+ * a rounder display type and larger lesson text. Everything here is scoped to the Primary
+ * track, so Secondary screens never change.
+ */
+html[data-track="primary"] {
+  --font-display: "Baloo 2", "Plus Jakarta Sans", sans-serif;
+  --radius: 1.1rem;
+  --background: oklch(0.985 0.022 92);
+  --foreground: oklch(0.27 0.045 255);
+  --primary: oklch(0.5 0.115 190);
+  --border: oklch(0.89 0.035 88);
+  --muted-foreground: oklch(0.46 0.035 250);
+  --sage: oklch(0.93 0.06 165);
+  --peach: oklch(0.92 0.075 45);
+  --peach-strong: oklch(0.74 0.15 40);
+  --gold: oklch(0.9 0.135 92);
+  --lavender: oklch(0.91 0.06 300);
+  --lavender-strong: oklch(0.68 0.14 300);
+  --sky: oklch(0.91 0.065 222);
+  --sky-deep: oklch(0.83 0.09 230);
+  --dawn: oklch(0.96 0.07 92);
+}
+html[data-track="primary"] body {
+  font-size: 15px;
+}
+html[data-track="primary"] :is(h1, h2, h3, .brand) {
+  letter-spacing: 0;
+}
+html[data-track="primary"] :is(.panel, .word-card, .lesson-card, .chapter-chip, .mini-game) {
+  border-radius: 22px;
+  border-width: 2px;
+}
+html[data-track="primary"] :is(.primary-button, .secondary-button) {
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 48px;
+}
+html[data-track="primary"] .primary-button {
+  box-shadow: 0 4px 0 color-mix(in oklch, var(--primary) 70%, black);
+}
+html[data-track="primary"] .primary-button:active {
+  box-shadow: none;
+  translate: 0 4px;
+}
+html[data-track="primary"] .tiny-tag {
+  font-size: 11px;
+}
+html[data-track="primary"] .word-card h2 {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+html[data-track="primary"] .word-card .gloss {
+  font-size: 26px;
+}
+html[data-track="primary"] .word-card > p,
+html[data-track="primary"] .word-card .example {
+  font-size: 18px;
+  line-height: 1.5;
+}
+html[data-track="primary"] .word-card .word-part {
+  font-size: 13px;
+}
+html[data-track="primary"] :is(.quiz-options, .word-bank) button {
+  font-size: 18px;
+  border-radius: 16px;
+  border-width: 2px;
+  min-height: 56px;
+}
+html[data-track="primary"] .answer-feedback {
+  font-size: 16px;
+  border-radius: 16px;
+}
+html[data-track="primary"] .pronounce-say {
+  font-size: 18px;
+  background: var(--gold);
+  color: var(--foreground);
+}
+html[data-track="primary"] .say-button {
+  width: 44px;
+  height: 44px;
+  border-width: 2px;
+  background: var(--sky);
+  border-color: var(--sky-deep);
+  color: var(--foreground);
+}
+html[data-track="primary"] .guide p {
+  font-size: 15px;
+}
+html[data-track="primary"] .word-collection li button b {
+  font-size: 17px;
+}
+html[data-track="primary"] .chapter-chip.active {
+  background: var(--gold);
+}
+html[data-track="primary"] .track-pill > span {
+  background: var(--peach-strong);
+}
+/* Sound quizzes and stories (Primary). */
+.sound-sets,
+.story-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+  list-style: none;
+  padding: 0;
+}
+.sound-set,
+.story-book {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  padding: 16px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: inherit;
+}
+.sound-set b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+.sound-set small,
+.story-book small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.sound-set.done,
+.story-book:has(svg) {
+  border-color: var(--primary);
+  background: var(--sage);
+}
+.sound-set.locked {
+  opacity: 0.6;
+  border-style: dashed;
+}
+a.sound-set:hover,
+.story-book:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+.sound-listen {
+  display: grid;
+  place-items: center;
+  width: 110px;
+  height: 110px;
+  margin: 22px auto 6px;
+  border-radius: 50%;
+  border: 3px solid var(--sky-deep);
+  background: var(--sky);
+  color: var(--foreground);
+}
+.sound-listen:active {
+  transform: scale(0.94);
+}
+.sound-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 24px 0 6px;
+}
+.sound-tiles > span:not(.say-wrap) {
+  position: relative;
+  min-width: 56px;
+  padding: 10px 12px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--background);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* The "sound button" under each sound, as on a British phonics card. */
+.sound-tiles > span:not(.say-wrap)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 8px;
+  height: 8px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.sound-tiles > span.gap {
+  border-style: dashed;
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.sound-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 22px 0 6px;
+}
+.sound-options button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 10px 6px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  background: var(--background);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+}
+.sound-options.pictures button {
+  font-size: 46px;
+  min-height: 104px;
+}
+.sound-options button small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sound-options button:not(:disabled):hover {
+  border-color: var(--primary);
+  background: var(--sage);
+}
+.sound-options button:disabled {
+  opacity: 1;
+}
+.sound-options button.right,
+.story-question ~ .quiz-options button.right {
+  border-color: var(--primary);
+  background: var(--sage);
+}
+.sound-options button.wrong,
+.story-question ~ .quiz-options button.wrong {
+  border-style: dashed;
+  border-color: var(--gold-ink);
+  background: color-mix(in oklch, var(--gold) 30%, var(--card));
+}
+.sound-options .mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+.story-question ~ .quiz-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.story-question ~ .quiz-options button:disabled {
+  opacity: 1;
+}
+.story-question {
+  margin-top: 18px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.story-page {
+  margin-top: 14px;
+}
+.story-tools {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+}
+.story-gloss {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.story-gloss b {
+  font-size: 17px;
+  color: var(--foreground);
+}
+.story-gloss span {
+  font-size: 18px;
+  color: var(--primary);
+}
+.story-text {
+  margin-top: 14px;
+  padding: 22px 18px;
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+}
+.story-cover {
+  display: block;
+  font-size: 56px;
+  line-height: 1;
+  text-align: center;
+  margin-bottom: 8px;
+}
+.story-book .story-cover {
+  text-align: left;
+  font-size: 44px;
+}
+.story-book b {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.story-text p {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 20px;
+  line-height: 1.7;
+}
+.story-text p > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.story-text p > span:last-child button {
+  padding: 0 2px;
+  border-radius: 6px;
+  border-bottom: 2px dotted transparent;
+}
+.story-text p > span:last-child button:hover,
+.story-text p > span:last-child button.on {
+  background: var(--gold);
+  border-bottom-color: var(--gold-ink);
+}
+@media (max-width: 380px) {
+  .story-text {
+    padding: 16px 10px;
+  }
+  .story-text p {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .sound-tiles > span:not(.say-wrap) {
+    min-width: 46px;
+    font-size: 28px;
+  }
+  .sound-options button {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  a.sound-set:hover,
+  .story-book:hover {
+    transform: none;
+  }
+}

@@ -17,6 +17,8 @@ import {
   cleanGroupCode,
   GROUP_LIMITS,
   MISSION_MINUTES,
+  AGES,
+  needsParent,
 } from "./quest-rules";
 import { GAME_IDS } from "@/game/registry";
 import {
@@ -27,12 +29,26 @@ import {
   stepWords,
   CHAPTERS,
   STEP_IDS,
+  chapterFor,
+  chapterOf,
+  trackOf,
   type Chapter,
   type StepId,
 } from "./quest-path";
 import { memoryOf, review, rowOf, type Answer } from "./memoryEngine";
 import { countsForMemory, evidenceOf, rightAnswer } from "./sessionBuilder";
 import { pairMatches } from "./wordPairs";
+import {
+  PHONICS,
+  STORY_PASS,
+  setIndex,
+  soundKey,
+  soundOpen,
+  soundPassed,
+  soundScore,
+  storyKey,
+  storyScore,
+} from "./phonics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Db = SupabaseClient<Database>;
 /** The stones the learner has finished, read with the privileged client after the caller is verified. */
@@ -95,9 +111,33 @@ async function finishStep(db: Db, userId: string, step: StepId) {
   if (e) throw new Error("Reward could not save.");
   return { first, xp: xp ?? 0 };
 }
-export const getContent = createServerFn({ method: "GET" }).handler(async () => {
+/**
+ * Records a finished sound set or story: first-time XP once ever, review XP on a later day's
+ * replay. The first finish is what opens the next set, so it is written exactly once per key.
+ */
+async function finishExtra(db: Db, userId: string, key: string) {
+  const { data: before, error } = await db
+    .from("activity_completions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("kind", "vocabulary")
+    .eq("activity_key", key)
+    .limit(1);
+  if (error) throw new Error("Your progress could not save.");
+  const first = before.length === 0;
+  const { data: xp, error: e } = await db.rpc("award_learning", {
+    p_user: userId,
+    p_kind: first ? "vocabulary" : "review",
+    p_key: key,
+    p_minutes: 3,
+  });
+  if (e) throw new Error("Reward could not save.");
+  return { first, xp: xp ?? 0 };
+}
+/** Reads public learning content without a signed-in learner. */
+function publicDb() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  const db = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: (input, init) => {
@@ -108,6 +148,32 @@ export const getContent = createServerFn({ method: "GET" }).handler(async () => 
       },
     },
   });
+}
+const storyQuestions = z.array(
+  z.object({ q: z.string(), options: z.array(z.string()).length(3), answer: z.number().int() }),
+);
+/** The Primary stories, easiest first. The list is short; the limit keeps it bounded. */
+export const getStories = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicDb()
+    .from("stories")
+    .select("*")
+    .order("level")
+    .order("position")
+    .limit(40);
+  if (error) throw new Error("The stories could not load. Please try again.");
+  return data.map((s) => ({
+    id: s.id,
+    level: s.level,
+    title: s.title,
+    titleZh: s.title_zh,
+    picture: s.picture,
+    body: s.body,
+    glossary: z.record(z.string(), z.string()).catch({}).parse(s.glossary),
+    questions: storyQuestions.catch([]).parse(s.questions),
+  }));
+});
+export const getContent = createServerFn({ method: "GET" }).handler(async () => {
+  const db = publicDb();
   const [words, task] = await Promise.all([
     db.from("words").select("*").order("position").limit(400),
     db.from("writing_tasks").select("*").eq("id", "tech-email").single(),
@@ -140,8 +206,9 @@ export const getAccount = createServerFn({ method: "GET" })
         scores: [],
         steps: [],
         progress: [],
+        finished: [] as string[],
       };
-    const [stats, reviews, attempts, scores, steps, progress] = await Promise.all([
+    const [stats, reviews, attempts, scores, steps, progress, extras] = await Promise.all([
       context.supabase.rpc("learning_stats"),
       context.supabase.from("word_reviews").select("*").eq("user_id", context.userId),
       context.supabase
@@ -161,6 +228,14 @@ export const getAccount = createServerFn({ method: "GET" })
         .from("game_progress")
         .select("game,best_score,missions_completed,stage")
         .eq("user_id", context.userId),
+      // Sound sets and stories finished: one first-time row each, so the list stays short.
+      context.supabase
+        .from("activity_completions")
+        .select("activity_key")
+        .eq("user_id", context.userId)
+        .eq("kind", "vocabulary")
+        .or("activity_key.like.phonics:%,activity_key.like.story:%")
+        .limit(300),
     ]);
     if (
       stats.error ||
@@ -168,7 +243,8 @@ export const getAccount = createServerFn({ method: "GET" })
       attempts.error ||
       scores.error ||
       steps.error ||
-      progress.error
+      progress.error ||
+      extras.error
     )
       throw new Error("Your progress could not load.");
     return {
@@ -179,13 +255,15 @@ export const getAccount = createServerFn({ method: "GET" })
       scores: scores.data ?? [],
       steps: (steps.data ?? []).map((s) => s.step_id),
       progress: progress.data ?? [],
+      finished: (extras.data ?? []).map((x) => x.activity_key),
     };
   });
 export const savePreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     z.object({
-      age: z.enum(["12", "13-15", "16-18"]),
+      age: z.enum(AGES),
+      track: z.enum(["primary", "secondary"]).optional(),
       interests: z.array(z.enum(INTERESTS)).max(6),
       goal: z.union([z.literal(10), z.literal(15), z.literal(20)]),
       parentEmail: z.string().email().optional(),
@@ -200,7 +278,10 @@ export const savePreferences = createServerFn({ method: "POST" })
       .single();
     if (!old) throw new Error("Account not found.");
     const age = old.age_band ?? data.age;
-    if (age === "12" && !old.onboarded && !data.parentEmail)
+    const young = needsParent(age);
+    // The track is chosen once, at sign-up; afterwards it changes only through setTrack.
+    const track = old.onboarded ? trackOf(old.track) : (data.track ?? trackOf(old.track));
+    if (young && !old.onboarded && !data.parentEmail)
       throw new Error("Please enter your parent’s email.");
     const { error } = await db
       .from("profiles")
@@ -209,17 +290,18 @@ export const savePreferences = createServerFn({ method: "POST" })
         interests: data.interests,
         daily_goal: data.goal,
         onboarded: true,
-        consent_status: old.onboarded ? old.consent_status : age === "12" ? "pending" : "approved",
+        ...(old.onboarded ? {} : { track, chapter: chapterFor(track, []).id }),
+        consent_status: old.onboarded ? old.consent_status : young ? "pending" : "approved",
       })
       .eq("id", context.userId);
     if (error) throw new Error("Your preferences could not be saved.");
-    if (age === "12" && !old.onboarded && data.parentEmail) {
+    if (young && !old.onboarded && data.parentEmail) {
       const { error: e } = await db
         .from("parent_consents")
         .upsert({ user_id: context.userId, parent_email: data.parentEmail });
       if (e) throw new Error("Parent details could not be saved.");
     }
-    return { pending: age === "12" && old.consent_status !== "approved" };
+    return { pending: young && old.consent_status !== "approved" };
   });
 /**
  * Saves a finished review session. Each answer is checked again here, and only words the
@@ -332,6 +414,83 @@ export const completeStep = createServerFn({ method: "POST" })
     const done = await finishStep(db, context.userId, step.id);
     return { correct, total: data.answers.length, ...done };
   });
+/** Keys of the sound sets and stories this learner has finished at least once. */
+async function extrasDone(db: Db, userId: string) {
+  const { data, error } = await db
+    .from("activity_completions")
+    .select("activity_key")
+    .eq("user_id", userId)
+    .eq("kind", "vocabulary")
+    .or("activity_key.like.phonics:%,activity_key.like.story:%")
+    .limit(300);
+  if (error) throw new Error("Your progress could not load.");
+  return data.map((x) => x.activity_key);
+}
+/** Saves a sound quiz. Answers are checked again here; a set counts once enough are right. */
+export const finishSounds = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      set: z.string().max(40),
+      answers: z.array(z.string().max(20)).length(PHONICS.ROUND),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Complete onboarding and parent approval first.");
+    const done = (await extrasDone(db, context.userId))
+      .filter((k) => k.startsWith("phonics:"))
+      .map((k) => k.slice(8));
+    if (!soundOpen(setIndex(data.set), done)) throw new Error("That sound set is not open yet.");
+    const correct = soundScore(data.set, data.answers);
+    if (!soundPassed(correct)) return { correct, passed: false, first: false, xp: 0 };
+    return { correct, passed: true, ...(await finishExtra(db, context.userId, soundKey(data.set))) };
+  });
+/** Saves a finished story. The answers are checked against the story's own questions. */
+export const finishStory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({ story: z.string().max(40), answers: z.array(z.number().int().min(0).max(2)).max(6) }),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Complete onboarding and parent approval first.");
+    const { data: story } = await db.from("stories").select("id,questions").eq("id", data.story).single();
+    if (!story) throw new Error("Story not found.");
+    const correct = storyScore(storyQuestions.parse(story.questions), data.answers);
+    if (correct < STORY_PASS) return { correct, passed: false, first: false, xp: 0 };
+    return { correct, passed: true, ...(await finishExtra(db, context.userId, storyKey(story.id))) };
+  });
+/** Move between Primary and Secondary. Progress on both is kept; the staircase opens where it was left. */
+export const setTrack = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ track: z.enum(["primary", "secondary"]) }))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await context.supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    const chapter = chapterFor(data.track, await stonesDone(db, context.userId)).id;
+    const { error } = await db
+      .from("profiles")
+      .update({ track: data.track, chapter })
+      .eq("id", context.userId);
+    if (error) throw new Error("The track could not be changed.");
+    return { track: data.track, chapter };
+  });
 /** Switch to another chapter's staircase. Progress on every chapter is kept. */
 export const setChapter = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -344,9 +503,10 @@ export const setChapter = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (!learningEligible(p)) throw new Error("Your learning account is not approved.");
+    // A chapter belongs to one track, so picking it keeps the two in step.
     const { error } = await db
       .from("profiles")
-      .update({ chapter: data.chapter })
+      .update({ chapter: data.chapter, track: chapterOf(data.chapter).track })
       .eq("id", context.userId);
     if (error) throw new Error("Your chapter could not be changed.");
     return { chapter: data.chapter };
@@ -797,7 +957,12 @@ export const personalizedExample = createServerFn({ method: "POST" })
     if (cached) return { example: cached.example, personalized: true };
     try {
       const { makeExample } = await import("./quest-ai.server");
-      const example = await makeExample(w.word, w.meaning, interestKey);
+      const example = await makeExample(
+        w.word,
+        w.meaning,
+        interestKey,
+        chapterOf(w.word_set_id).track === "primary",
+      );
       const { error } = await db
         .from("personalized_examples")
         .upsert({ user_id: context.userId, word_id: w.id, interest_key: interestKey, example });

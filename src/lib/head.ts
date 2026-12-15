@@ -1,6 +1,6 @@
 export const pageHead = (
   title: string,
-  description = "English confidence, one small quest at a time. Vocabulary, writing and playful challenges for Hong Kong secondary learners.",
+  description = "English confidence, one small quest at a time. Vocabulary, writing and playful challenges for Hong Kong primary and secondary learners.",
 ) => ({
   meta: [
     { title: `${title} · Elevate` },

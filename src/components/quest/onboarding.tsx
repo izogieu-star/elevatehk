@@ -5,10 +5,13 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteAccount, savePreferences } from "@/lib/quest.functions";
-import { INTERESTS } from "@/lib/quest-rules";
+import { AGE_BANDS, INTERESTS, needsParent, type Age } from "@/lib/quest-rules";
+import { TRACKS, TRACK_LABEL, type Track } from "@/lib/quest-path";
 import { Brand, ErrorNotice } from "./shell";
 export function Onboarding() {
-  const [age, setAge] = useState<"12" | "13-15" | "16-18">("13-15");
+  const [track, setTrack] = useState<Track>("secondary");
+  const [age, setAge] = useState<Age>("13-15");
+  const young = needsParent(age);
   const [interests, setInterests] = useState<(typeof INTERESTS)[number][]>([]);
   const [goal, setGoal] = useState<10 | 15 | 20>(15);
   const [email, setEmail] = useState("");
@@ -31,9 +34,25 @@ export function Onboarding() {
         A few little details help us make learning feel more like you. No real name or school
         needed.
       </p>
+      <h3>Which school are you in?</h3>
+      <div className="choice-row">
+        {TRACKS.map((t) => (
+          <button
+            key={t}
+            className={`choice ${t === track ? "active" : ""}`}
+            aria-pressed={t === track}
+            onClick={() => {
+              setTrack(t);
+              setAge(t === "primary" ? "9-11" : "13-15");
+            }}
+          >
+            {TRACK_LABEL[t]}
+          </button>
+        ))}
+      </div>
       <h3>Choose your age band</h3>
       <div className="choice-row">
-        {(["12", "13-15", "16-18"] as const).map((a) => (
+        {AGE_BANDS[track].map((a) => (
           <button
             key={a}
             className={`choice ${a === age ? "active" : ""}`}
@@ -44,7 +63,7 @@ export function Onboarding() {
           </button>
         ))}
       </div>
-      {age === "12" && (
+      {young && (
         <>
           <div className="success-notice">
             <ShieldCheck size={18} /> You’ll need a parent’s approval before learning starts.
@@ -99,10 +118,10 @@ export function Onboarding() {
       <ErrorNotice error={mutation.error} />
       <button
         className="primary-button"
-        disabled={mutation.isPending || (age === "12" && !email)}
+        disabled={mutation.isPending || (young && !email)}
         onClick={() =>
           mutation.mutate({
-            data: { age, interests, goal, ...(age === "12" ? { parentEmail: email } : {}) },
+            data: { age, track, interests, goal, ...(young ? { parentEmail: email } : {}) },
           })
         }
       >

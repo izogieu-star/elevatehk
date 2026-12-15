@@ -10,9 +10,10 @@ import {
   Check,
   Gem,
   X,
-  Volume2,
   PencilLine,
   Lock,
+  Ear,
+  BookOpenText,
 } from "lucide-react";
 import { accountOptions, contentOptions, statsOf, type Word } from "@/lib/quest-queries";
 import { completeStep, personalizedExample, setChapter } from "@/lib/quest.functions";
@@ -21,6 +22,7 @@ import { memoryOf, strength } from "@/lib/memoryEngine";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
 import { feedback as play, speak } from "@/lib/feedback";
+import { Pronounce, SaySentence } from "@/components/quest/say";
 import {
   canPlay,
   chapterOf,
@@ -28,7 +30,9 @@ import {
   climbPosition,
   foundWords,
   stepWords,
-  CHAPTERS,
+  chaptersOf,
+  sectionOf,
+  trackOf,
   PATH_LENGTH,
   type Chapter,
 } from "@/lib/quest-path";
@@ -74,7 +78,8 @@ function Learn() {
   const chapter = chapterOf(account.profile.chapter);
   const position = climbPosition(account.steps, chapter);
   // Only words already uncovered on a staircase are ever shown or used as choices.
-  const found = foundWords(content.words, account.steps);
+  const track = trackOf(account.profile.track);
+  const found = foundWords(content.words, account.steps, track);
   const index = (search.step ?? 0) - 1;
   const step = canPlay(index, position) ? chapter.steps[index] : undefined;
   return (
@@ -114,16 +119,42 @@ function Learn() {
             hidden={chapter.size - chapterWords(found, chapter).length}
             all={found}
           />
-          <Link to="/writing" className="bonus-quest">
-            <span className="activity-icon peach">
-              <PencilLine size={22} />
-            </span>
-            <span>
-              <span className="tiny-tag">BONUS QUEST · OPTIONAL</span>
-              <b>Write a short email with your new words</b>
-            </span>
-            <span className="reward">+50 XP</span>
-          </Link>
+          {track === "primary" && (
+            <>
+              <Link to="/sounds" className="bonus-quest">
+                <span className="activity-icon yellow">
+                  <Ear size={22} />
+                </span>
+                <span>
+                  <span className="tiny-tag">LETTER SOUNDS</span>
+                  <b>Say it. Blend it.</b>
+                </span>
+                <span className="reward">+20 XP</span>
+              </Link>
+              <Link to="/stories" className="bonus-quest">
+                <span className="activity-icon peach">
+                  <BookOpenText size={22} />
+                </span>
+                <span>
+                  <span className="tiny-tag">SHORT STORIES</span>
+                  <b>Read with me</b>
+                </span>
+                <span className="reward">+20 XP</span>
+              </Link>
+            </>
+          )}
+          {track === "secondary" && (
+            <Link to="/writing" className="bonus-quest">
+              <span className="activity-icon peach">
+                <PencilLine size={22} />
+              </span>
+              <span>
+                <span className="tiny-tag">BONUS QUEST · OPTIONAL</span>
+                <b>Write a short email with your new words</b>
+              </span>
+              <span className="reward">+50 XP</span>
+            </Link>
+          )}
         </>
       )}
     </Shell>
@@ -141,7 +172,7 @@ function ChapterPicker({ account }: { account: Account }) {
   return (
     <>
       <nav className="chapter-row" aria-label="Chapters">
-        {CHAPTERS.map((c, i) => {
+        {chaptersOf(active.track).map((c, i) => {
           const at = climbPosition(account.steps, c);
           return (
             <button
@@ -207,7 +238,11 @@ function WordCollection({ words, hidden, all }: { words: Word[]; hidden: number;
                 onClick={() => speak(w.word)}
                 aria-label={`${w.word}, ${m.label}. Tap to hear it.`}
               >
-                <b>{w.word}</b>
+                <b>
+                  {w.picture && <span aria-hidden="true">{w.picture} </span>}
+                  {w.word}
+                </b>
+                {w.say && <span className="say-it">{w.say}</span>}
                 <span lang="zh-Hant">{w.gloss}</span>
                 <span className="mastery" data-level={m.level}>
                   {[1, 2, 3, 4].map((n) => (
@@ -318,13 +353,19 @@ function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
           <span className="tiny-tag">
             NEW WORD {at + 1} OF {words.length}
           </span>
+          {w.picture && (
+            <span className="word-picture" aria-hidden="true">
+              {w.picture}
+            </span>
+          )}
           <h2>{w.word}</h2>
+          <Pronounce word={w} />
           <span className="word-part">{w.part}</span>
           <p className="gloss" lang="zh-Hant">
             {w.gloss}
           </p>
           <p>{w.meaning}</p>
-          <p className="example">“{example ?? w.example}”</p>
+          <SaySentence className="example" text={example ?? w.example} />
           {w.collocations.length > 0 && (
             <p className="tile-row" aria-label="Often seen as">
               {w.collocations.map((c) => (
@@ -333,9 +374,6 @@ function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
             </p>
           )}
           <div className="button-row">
-            <button className="secondary-button" onClick={() => speak(w.word)}>
-              <Volume2 size={14} /> Hear it
-            </button>
             <button
               className="secondary-button"
               onClick={() => ai.mutate({ data: { wordId: w.id } })}
@@ -473,7 +511,7 @@ function WordPractice({
     } else setAt(at + 1);
   }
   if (done) {
-    const section = CHAPTERS.indexOf(chapterOf(account.profile.chapter)) + 1;
+    const section = sectionOf(chapterOf(account.profile.chapter));
     const grand = index === PATH_LENGTH - 1 && save.data?.first === true;
     const cheer = angelLine(
       grand ? "section" : save.data?.first === false ? "replay" : "stone",
@@ -548,6 +586,7 @@ function WordPractice({
         {pair ? (
           <>
             <h2>{w.word}</h2>
+            <Pronounce word={w} />
             <span className="word-part">{w.part}</span>
             <div className="quiz-options pair-options">
               {pair.choices.map((text) => (
@@ -580,6 +619,7 @@ function WordPractice({
         ) : mode === "meaning" ? (
           <>
             <h2>{w.word}</h2>
+            <Pronounce word={w} />
             <span className="word-part">{w.part}</span>
             <div className="quiz-options">
               {choices.map((c, i) => (
@@ -605,7 +645,7 @@ function WordPractice({
           </>
         ) : mode === "blank" ? (
           <>
-            <p className="example">{blank}</p>
+            <SaySentence className="example" text={blank} />
             <div className="word-bank">
               {bank.map((c) => (
                 <button
@@ -665,6 +705,7 @@ function WordPractice({
                 ? "That’s it! Nicely done."
                 : `Not quite. The answer is “${mode === "meaning" ? w.meaning : w.word}”. We’ll try this word again.`}
             {!pair && w.usage_tip && <span>Tip: {w.usage_tip}</span>}
+            {mode !== "meaning" && <Pronounce word={w} />}
           </div>
         )}
       </div>

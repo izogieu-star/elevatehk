@@ -29,8 +29,19 @@ export function meaningfulRevision(before: string, after: string) {
 export function matchesAnswer(answer: string, target: string) {
   return answer.trim().toLowerCase() === target.trim().toLowerCase();
 }
+/** The age bands offered on each track. Twelve-year-olds can be in either school. */
+export const AGE_BANDS = {
+  primary: ["6-8", "9-11", "12"],
+  secondary: ["12", "13-15", "16-18"],
+} as const;
+export const AGES = ["6-8", "9-11", "12", "13-15", "16-18"] as const;
+export type Age = (typeof AGES)[number];
 export function validAge(age: string) {
-  return ["12", "13-15", "16-18"].includes(age);
+  return (AGES as readonly string[]).includes(age);
+}
+/** Under-13s need a parent's approval before any learning screen opens. */
+export function needsParent(age: string) {
+  return age === "6-8" || age === "9-11" || age === "12";
 }
 export function learningEligible(p: { onboarded: boolean; consent_status: string } | null) {
   return !!p?.onboarded && p.consent_status === "approved";

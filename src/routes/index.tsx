@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Build English confidence, one small quest at a time. Vocabulary, writing and playful challenges for Hong Kong secondary learners.",
+          "Build English confidence, one small quest at a time. Vocabulary, writing and playful challenges for Hong Kong primary and secondary learners.",
       },
       { property: "og:title", content: "Elevate · Your next chapter" },
       { property: "og:description", content: "A little English practice. A world of possibility." },

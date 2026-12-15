@@ -35,3 +35,9 @@
 - [ ] Trim wording on the remaining screens (Games, League, Progress, Settings, writing) — waits for the owner's review of Today and Learn.
 - [x] Scroll Mender, the reading game from the owner's recording (find the wrongly used word in each new sentence, pick its replacement from two cards with meanings; ten original passages over five levels); played at 390px, 320px and desktop.
 - [x] Non-English games (Rain Garden, Tram Junction, Lantern Bridge) hidden from Games, Today and League at the owner's request; saved scores kept.
+
+- [x] Primary track: switchable in the top bar and Settings, three easier word staircases (My day, Animals and nature, Feelings and friends), brighter Primary look with a younger angel, British sound guides on all 72 words, speaker buttons for words and sentences (normal and slow). Under-13 accounts stay locked until parent emails work (owner confirmed).
+- [x] Primary letter-sound quizzes: seven sets in British synthetic phonics order, ten questions, three choices, 7 right opens the next set.
+- [x] Primary short stories: three original stories with read-aloud, tap-a-word Chinese meanings and three questions each.
+- [ ] Recorded letter sounds for the sound quizzes — the device voice can only say whole words, so single sounds (/s/, /sh/) are not spoken yet; needs recorded clips and the owner's go-ahead.
+- [ ] More Primary content (stories for levels 3–6, more word chapters) and Primary-suited game levels — when the owner asks.

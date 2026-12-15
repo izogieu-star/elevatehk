@@ -40,7 +40,7 @@ import LanternGame from "@/components/quest/games/lantern";
 import MatchGame from "@/components/quest/games/match";
 import WeaveGame from "@/components/quest/games/weave";
 import MendGame from "@/components/quest/games/mend";
-import { foundWords } from "@/lib/quest-path";
+import { foundWords, trackOf } from "@/lib/quest-path";
 import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
 const RunnerScene = lazy(() => import("@/game/scene/runner-scene"));
@@ -73,7 +73,7 @@ function Games() {
   const stats = statsOf(account);
   const { game } = Route.useSearch();
   // Word games only use words the learner has already uncovered on the staircase.
-  const words = foundWords(content.words, account.steps);
+  const words = foundWords(content.words, account.steps, trackOf(account.profile.track));
   const wordsReady = words.length >= MATCH.MIN_WORDS;
   const chosen = OPEN_GAMES.find((g) => g.id === game);
   const selected: GameId | null =

@@ -1,13 +1,17 @@
 import angel from "@/assets/elevate-angel.png.asset.json";
+import kid from "@/assets/elevate-angel-kid.webp.asset.json";
+import { useTrack } from "./track";
 
 /** The full mascot stays illustration-only; the compact emblem is used at logo sizes. */
 export function ElevateMascot({ className = "" }: { className?: string }) {
+  // Primary learners meet a younger, rounder drawing of the same angel.
+  const young = useTrack() === "primary";
   return (
     <img
-      src={angel.url}
+      src={young ? kid.url : angel.url}
       alt="Elevate’s angel mascot holding an open book and an upright sword"
-      width={1024}
-      height={1024}
+      width={young ? 640 : 1024}
+      height={young ? 640 : 1024}
       fetchPriority="high"
       className={`elevate-mascot ${className}`}
     />

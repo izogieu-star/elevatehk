@@ -2,6 +2,7 @@
 // the Cloud `word_sets` and `words` tables; the app reads the tables, never this file, so it is
 // imported only by the seed script and the tests. Ids are stable and seeding skips rows that
 // already exist, so running the seed again changes nothing.
+import { PRIMARY_DECKS, SOUNDS } from "./primarySeed";
 export type SeedWord = {
   id: string;
   word: string;
@@ -650,4 +651,28 @@ export function seedSql() {
     `INSERT INTO public.words(id,word_set_id,word,gloss,meaning,example,part,position,synonyms,antonyms,cloze,collocations,usage_tip,difficulty) VALUES\n${words.join(",\n")}\nON CONFLICT (id) DO NOTHING;`,
     ...extras,
   ].join("\n");
+}
+/**
+ * The Primary decks and every word's sound guide, run as its own data change. Like the rest of the seed, nothing that
+ * exists is replaced: decks and words are skipped by id, sounds fill only empty fields.
+ */
+export function soundSql() {
+  const sets = PRIMARY_DECKS.map(
+    (d) => `(${[d.id, d.title, d.description, d.topic].map(text).join(",")})`,
+  );
+  const words = PRIMARY_DECKS.flatMap((d) =>
+    d.words.map(
+      (v, i) =>
+        `(${[text(v.id), text(d.id), text(v.word), text(v.gloss), text(v.definition), text(v.example), text(v.pos), i + 1, list(v.synonyms), list(v.antonyms), text(v.clozeSentence), list(v.collocationTiles), text(v.usageTip), v.difficulty, text(v.ipa), text(v.say), text(v.picture)].join(",")})`,
+    ),
+  );
+  const sounds = Object.entries(SOUNDS).map(
+    ([id, [ipa, say]]) =>
+      `UPDATE public.words SET ipa=${text(ipa)}, say=${text(say)} WHERE id=${text(id)} AND ipa IS NULL;`,
+  );
+  return [
+    `INSERT INTO public.word_sets(id,title,description,topic) VALUES\n${sets.join(",\n")}\nON CONFLICT (id) DO NOTHING;`,
+    `INSERT INTO public.words(id,word_set_id,word,gloss,meaning,example,part,position,synonyms,antonyms,cloze,collocations,usage_tip,difficulty,ipa,say,picture) VALUES\n${words.join(",\n")}\nON CONFLICT (id) DO NOTHING;`,
+    ...sounds,
+  ];
 }

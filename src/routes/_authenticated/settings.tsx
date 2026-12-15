@@ -1,3 +1,6 @@
+import { TrackChoice } from "@/components/quest/track";
+import { InfoTip } from "@/components/quest/info-tip";
+import { TRACK_LABEL, trackOf } from "@/lib/quest-path";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -70,8 +73,15 @@ function Settings() {
       <div className="panel settings-panel">
         <h2>Learning preferences</h2>
         <p style={{ marginTop: 12 }}>
-          Secondary learning · Age band: {p.age_band?.replace("-", "–")}
+          {TRACK_LABEL[trackOf(p.track)]} learning · Age band: {p.age_band?.replace("-", "–")}
         </p>
+        <h3 style={{ marginTop: 26, fontWeight: 700 }}>
+          Your track
+          <InfoTip label="About tracks">
+            <span>Primary and Secondary each keep their own progress. Switch whenever you like.</span>
+          </InfoTip>
+        </h3>
+        <TrackChoice />
         <h3 style={{ marginTop: 26, fontWeight: 700 }}>
           Your interests <small className="text-muted-foreground">· up to 6</small>
         </h3>
