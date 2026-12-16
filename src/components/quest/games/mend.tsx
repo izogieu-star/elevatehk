@@ -112,6 +112,7 @@ export default function MendGame({ start = 1 }: { start?: number }) {
         title="Scroll Mender"
         onStart={m.start}
         seconds={MEND.DURATION}
+        game="mend"
       >
         <p>
           <b>Mission:</b> mend {MEND.GOAL} scrolls before the ink dries.{" "}
@@ -131,6 +132,7 @@ export default function MendGame({ start = 1 }: { start?: number }) {
     <div className="mission-mend">
       <MissionLayout
         m={m}
+        game="mend"
         status={`Level ${hud.level} · ${hud.seconds}s left · Score ${hud.score}`}
         meters={[
           { label: "Time left", value: (hud.seconds / MEND.DURATION) * 100 },

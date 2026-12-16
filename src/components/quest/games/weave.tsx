@@ -109,6 +109,7 @@ export default function WeaveGame() {
         title="Star Weave"
         onStart={m.start}
         seconds={WEAVE.DURATION}
+        game="weave"
       >
         <p>
           <b>Mission:</b> weave words to light {WEAVE.GOAL} constellations before dawn.{" "}
@@ -129,6 +130,7 @@ export default function WeaveGame() {
     <div className="mission-weave">
       <MissionLayout
         m={m}
+        game="weave"
         status={`Level ${hud.level} · ${hud.seconds}s left · Score ${hud.score}`}
         meters={[
           { label: "Time left", value: (hud.seconds / WEAVE.DURATION) * 100 },

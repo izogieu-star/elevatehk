@@ -17,6 +17,16 @@ export function hash(n: number) {
 export function reducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+/**
+ * True when the device can afford real-time shadows: no reduced-motion preference and a
+ * phone with a few cores and enough memory. Weak devices keep the flat, cheap look.
+ */
+export function wantShadows() {
+  if (reducedMotion()) return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const cores = navigator.hardwareConcurrency ?? 4;
+  return cores >= 4 && (nav.deviceMemory ?? 4) >= 4;
+}
 /** Scale a model to a height, centre it and put its feet at y = 0. */
 function normalize(object: THREE.Object3D, height: number) {
   const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());

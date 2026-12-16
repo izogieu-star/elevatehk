@@ -109,6 +109,7 @@ export default function MatchGame({
         onStart={m.start}
         seconds={MATCH.DURATION}
         reward={step ? "Clear the goal to climb this stone" : "+5 XP per game per day"}
+        game="match"
       >
         <p>
           <b>Mission:</b>{" "}
@@ -132,6 +133,7 @@ export default function MatchGame({
   return (
     <MissionLayout
       m={m}
+      game="match"
       status={`${hud.seconds}s left · Score ${hud.score}${hud.combo > 1 ? ` · ${hud.combo} in a row` : ""}`}
       meters={[
         { label: "Time left", value: (hud.seconds / MATCH.DURATION) * 100 },

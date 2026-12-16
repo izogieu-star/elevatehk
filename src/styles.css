@@ -2758,6 +2758,24 @@ a.climb-step:hover {
 .game-meter.lift > span {
   background: var(--primary);
 }
+/* Story frame: the hero's journey meter and the story lines on intro and result cards. */
+.game-journey {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  margin-bottom: 12px;
+}
+.game-journey .game-meter {
+  margin-top: 4px;
+}
+.game-story {
+  font-weight: 600;
+  color: var(--gold-ink);
+  margin: 8px 0 2px;
+}
 .game-answer {
   margin-top: 12px;
 }

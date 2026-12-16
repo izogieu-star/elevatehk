@@ -17,6 +17,7 @@ import { saveGame } from "@/lib/quest.functions";
 import { feedback } from "@/lib/feedback";
 import { mulberry32, type Rng } from "@/game/sim/questions";
 import type { GameId } from "@/game/registry";
+import { storyEnding, storyOf } from "@/lib/gameStories";
 import type { StepId } from "@/lib/quest-path";
 import { ErrorNotice } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
@@ -67,6 +68,7 @@ export function Intro({
   onStart,
   seconds = 60,
   reward = "+5 XP per game per day",
+  game,
 }: {
   icon: ReactNode;
   title: string;
@@ -74,11 +76,15 @@ export function Intro({
   onStart: () => void;
   seconds?: number;
   reward?: string;
+  /** When set, the intro opens with that game's story card: who needs help, and why. */
+  game?: GameId | undefined;
 }) {
+  const story = game ? storyOf(game) : null;
   return (
     <div className="panel game-intro">
       <span className="game-art">{icon}</span>
       <h2>{title}</h2>
+      {story && <p className="game-story">{story.intro}</p>}
       {children}
       <p className="game-small">
         {seconds} seconds · Pause anytime · {reward}
@@ -95,6 +101,8 @@ export function Ending({
   score,
   save,
   onAgain,
+  game,
+  won,
   children,
 }: {
   title: string;
@@ -102,12 +110,16 @@ export function Ending({
   score: number;
   save: ReturnType<typeof useGameSave>;
   onAgain: () => void;
+  /** When set with `won`, the result opens with the story's closing line. */
+  game?: GameId | undefined;
+  won?: boolean | undefined;
   children?: ReactNode;
 }) {
   const saved = save.mutation.data;
+  const story = game ? storyOf(game) : null;
   return (
     <div className="game-ending" role="status">
-      <h2>{title}</h2>
+      {story && <p className="game-story">{storyEnding(game!, won ?? false)}</p>}      <h2>{title}</h2>
       <p>{note}</p>
       <div className="stat-big">{score}</div>
       <p>Your score</p>
@@ -293,6 +305,7 @@ export function MissionLayout({
   ending,
   stage,
   children,
+  game,
 }: {
   m: Mission;
   status: string;
@@ -304,8 +317,13 @@ export function MissionLayout({
   ending: { title: string; note: string; extra?: ReactNode };
   stage?: HTMLAttributes<HTMLDivElement>;
   children?: ReactNode;
+  /** The game's id: shown as a story-progress meter for its journey. */
+  game?: GameId | undefined;
 }) {
   const playing = m.phase === "playing";
+  const story = game ? storyOf(game) : null;
+  const progress =
+    story && m.final ? Math.min(100, Math.max(8, (m.final.stage / 5) * 100)) : null;
   return (
     <div className="game-play">
       <div className="game-clock">
@@ -326,6 +344,14 @@ export function MissionLayout({
           </label>
         ))}
       </div>
+      {progress !== null && (
+        <label className="game-journey">
+          {story!.hero}'s journey
+          <span className="game-meter lift">
+            <span style={{ width: `${progress}%` }} />
+          </span>
+        </label>
+      )}
       {playing && prompt}
       <div
         className="game-stage mission-stage"
@@ -346,6 +372,8 @@ export function MissionLayout({
               score={m.final?.score ?? 0}
               save={m.save}
               onAgain={m.start}
+              game={game}
+              won={m.final?.won}
             >
               <p>
                 {m.final?.bestRun

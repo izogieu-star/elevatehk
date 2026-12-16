@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PATH_LENGTH, SPIRAL, STONE_COUNT, stonePosition } from "@/lib/quest-path";
@@ -15,6 +15,7 @@ import {
   makeLabelTexture,
   makeRockGeometry,
   reducedMotion,
+  wantShadows,
   useDisposable,
   type ClipName,
 } from "./shared";
@@ -52,6 +53,7 @@ type Props = {
 
 function World({ position, stand, from, onArrive, onSelect }: Props) {
   const still = useMemo(reducedMotion, []);
+  const shadows = useMemo(wantShadows, []);
   const grain = useDisposable(makeGrainTexture);
   const glow = useDisposable(makeGlowTexture);
   const rocks = useDisposable(() => {
@@ -110,7 +112,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
         s.hopping = true;
         s.dir = target.current > s.at ? 1 : -1;
         s.t = 0;
-        clip.current = "jump";
+        clip.current = far ? "walk" : "jump";
         feedback("step");
       }
     } else if (s.hopping) {
@@ -183,7 +185,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
   const summit = (STONE_COUNT + 1.5) * SPIRAL.RISE;
   return (
     <>
-      <SkyLights shadows focus={focus} />
+      <SkyLights shadows={shadows} focus={focus} />
       {/* Layered light: a warm rim from behind the sun and a cool fill from the sea side. */}
       <directionalLight position={[-6, 8, -4]} intensity={0.55} color={CLIMB.rim} />
       <directionalLight position={[6, 3, 6]} intensity={0.35} color={CLIMB.fill} />
@@ -288,7 +290,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
       </mesh>
       <Suspense fallback={null}>
         <group ref={figure}>
-          <Climber clip={clip} height={1.05} castShadow />
+          <Climber clip={clip} height={1.05} castShadow={shadows} />
           <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
             <circleGeometry args={[0.42, 20]} />
             <meshBasicMaterial color="#22403a" transparent opacity={0.14} depthWrite={false} />
@@ -318,7 +320,7 @@ export default function StaircaseScene(props: Props & { onReady: () => void }) {
       dpr={[1, 1.5]}
       camera={{ fov: 42, near: 0.1, far: 80, position: [10, 3, 0] }}
       gl={{ antialias: true, alpha: true }}
-      shadows
+      shadows={useMemo(wantShadows, [])}
     >
       <World {...world} />
       <ReadySignal onReady={onReady} />

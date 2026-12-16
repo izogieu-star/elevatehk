@@ -249,7 +249,7 @@ function RunnerGame({ words }: { words: Word[] }) {
   }, [phase, move]);
   if (phase === "intro")
     return (
-      <Intro icon={<Gem size={40} />} title="Word Gem Runner" onStart={start}>
+      <Intro icon={<Gem size={40} />} title="Word Gem Runner" onStart={start} game="runner">
         <p>
           A meaning appears at the top. Three gems float ahead, each under a word. Steer into the
           gem whose word matches before you reach it.
@@ -309,6 +309,8 @@ function RunnerGame({ words }: { words: Word[] }) {
           <div className="game-veil">
             <Ending
               title="A good run."
+              game="runner"
+              won={hud.score > 0}
               note={
                 hud.score
                   ? "Every gem was a word you knew."
@@ -424,7 +426,7 @@ function GlideGame({ words }: { words: Word[] }) {
   }, [phase, answer]);
   if (phase === "intro")
     return (
-      <Intro icon={<Bird size={40} />} title="Skyward Glide" onStart={start}>
+      <Intro icon={<Bird size={40} />} title="Skyward Glide" onStart={start} game="glide">
         <p>
           The bird is slowly sinking toward the clouds. Choose the word that matches each meaning to
           give its wings a lift, and keep it flying until it reaches its nest.
@@ -474,6 +476,8 @@ function GlideGame({ words }: { words: Word[] }) {
           <div className="game-veil">
             <Ending
               title={hud.home ? "Home, safe and sound." : "Resting on a cloud."}
+              game="glide"
+              won={hud.home}
               note={
                 hud.home
                   ? "Your words carried the bird all the way to its nest."
