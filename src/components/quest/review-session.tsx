@@ -336,6 +336,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
                 spellCheck={false}
                 required
                 disabled={!!result}
+                autoFocus
               />
             </div>
             {!result && (

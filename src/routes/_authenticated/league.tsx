@@ -20,7 +20,7 @@ import { pageHead } from "@/lib/head";
 /** What each board measures, in a learner's words. */
 const BOARDS: { id: Board; label: string; unit: string; about: string }[] = [
   { id: "xp", label: "Studies most", unit: "XP this week", about: "XP earned since Monday." },
-  { id: "climb", label: "Highest climber", unit: "stones", about: "Stones climbed in Section 1." },
+  { id: "climb", label: "Highest climber", unit: "stones", about: "Stones climbed across every chapter." },
   ...OPEN_GAMES.map((g) => ({
     id: g.id,
     label: g.title,

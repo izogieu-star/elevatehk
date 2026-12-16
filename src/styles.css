@@ -1133,7 +1133,7 @@ h4,
   justify-content: space-between;
   gap: 10px;
   color: var(--muted-foreground);
-  font-size: 8px;
+  font-size: 11px;
 }
 .mobile-brand,
 .bottom-nav {
@@ -1526,6 +1526,76 @@ h4,
 .badge p {
   font-size: 10px;
   margin-top: 7px;
+}
+.badge.locked {
+  border-style: dashed;
+  opacity: 0.75;
+}
+.badge .badge-art {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.badge.earned .badge-art {
+  background: color-mix(in oklch, var(--gold-ink) 18%, var(--card));
+}
+.badge .badge-state {
+  font-weight: 700;
+  color: var(--gold-ink);
+}
+/* The expandable XP and streak rules card on Progress. */
+.rules-card {
+  padding: 0;
+  overflow: hidden;
+}
+.rules-card summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px;
+  cursor: pointer;
+  list-style: none;
+}
+.rules-card summary::-webkit-details-marker {
+  display: none;
+}
+.rules-card summary h2 {
+  font-size: 18px;
+}
+.rules-card summary p {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.rules-card summary svg {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  transition: transform 0.2s ease;
+}
+.rules-card[open] summary svg {
+  transform: rotate(180deg);
+}
+.rules-body {
+  padding: 0 24px 24px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted-foreground);
+}
+.rules-body ul {
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.rules-body b {
+  color: var(--gold-ink);
 }
 .auth-screen {
   min-height: 100vh;
@@ -3347,6 +3417,20 @@ a.climb-step:hover {
 .gate-pad button:active {
   transform: translateY(3px);
   border-bottom-width: 1px;
+}
+/* On the narrowest phones the six-column pad still needs full-width, readable keys. */
+@media (max-width: 340px) {
+  .mission-rain .number-pad {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mission-rain .number-pad output {
+    grid-column: span 4;
+  }
+  .mission-rain .number-pad button {
+    min-height: 56px;
+    font-size: 22px;
+  }
 }
 .gate-pad {
   display: grid;

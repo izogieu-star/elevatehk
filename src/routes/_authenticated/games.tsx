@@ -25,6 +25,7 @@ import { mulberry32, practised, type Rng } from "@/game/sim/questions";
 import { createRunner, currentGate, steer, stepRunner, type RunnerState } from "@/game/sim/runner";
 import { answerGlide, createGlide, stepGlide, type GlideState } from "@/game/sim/glide";
 import { OPEN_GAMES, type GameId } from "@/game/registry";
+import { storyOf } from "@/lib/gameStories";
 import { Shell, SectionTitle } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
 import {
@@ -122,6 +123,7 @@ function Games() {
                     <Icon size={40} />
                   </span>
                   <h2>{g.title}</h2>
+                  <p className="game-story">{storyOf(g.id).intro}</p>
                   <p>{g.mission}</p>
                   <p className="game-tags">
                     {g.skills.map((skill) => (
