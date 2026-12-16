@@ -72,6 +72,42 @@ export const GAMES = [
     kind: "mission",
     track: "secondary",
   },
+  {
+    id: "beacon",
+    title: "Beacon Keeper",
+    mission: "Hear and spell words to light the lighthouse and guide ships home.",
+    skills: ["Listening", "Spelling"],
+    seconds: 90,
+    kind: "mission",
+    track: "secondary",
+  },
+  {
+    id: "bridge",
+    title: "Sentence Bridge",
+    mission: "Put jumbled words in order and lay a sentence bridge across the gap.",
+    skills: ["Reading", "Sentence building"],
+    seconds: 90,
+    kind: "mission",
+    track: "secondary",
+  },
+  {
+    id: "cargo",
+    title: "Cargo Sort",
+    mission: "Load word-crates onto the right noun, verb or adjective ferry.",
+    skills: ["Vocabulary", "Word classes"],
+    seconds: 75,
+    kind: "mission",
+    track: "secondary",
+  },
+  {
+    id: "rhyme",
+    title: "Rhyme Balloons",
+    mission: "Match rhymes and first sounds to lift the sky-boat.",
+    skills: ["Listening", "Phonics"],
+    seconds: 75,
+    kind: "mission",
+    track: "primary",
+  },
 ] as const;
 export type GameId = (typeof GAMES)[number]["id"];
 /**

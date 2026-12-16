@@ -41,6 +41,7 @@ import {
 import { memoryOf, review, rowOf, type Answer } from "./memoryEngine";
 import { countsForMemory, evidenceOf, rightAnswer } from "./sessionBuilder";
 import { pairMatches } from "./wordPairs";
+import { EXTRA_MODES, orderMatches, speakingPauseUntil, speechMatches } from "./lessonQuestions";
 import {
   PHONICS,
   STORY_PASS,
@@ -325,6 +326,25 @@ export const savePreferences = createServerFn({ method: "POST" })
     }
     return { pending: young && old.consent_status !== "approved" };
   });
+/** Pauses microphone questions without pausing learning. The server owns the 15-minute expiry. */
+export const pauseSpeaking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ minutes: z.literal(15) }))
+  .handler(async ({ context }) => {
+    const { data: profile } = await context.supabase
+      .from("profiles")
+      .select("id,consent_status,onboarded,age_band")
+      .eq("id", context.userId)
+      .single();
+    if (!learningEligible(profile)) throw new Error("Complete onboarding and parent approval first.");
+    const until = speakingPauseUntil(Date.now());
+    const { error } = await context.supabase
+      .from("profiles")
+      .update({ speaking_paused_until: until })
+      .eq("id", context.userId);
+    if (error) throw new Error("Speaking could not be paused. Please try again.");
+    return { until };
+  });
 /**
  * Saves a finished review session. Each answer is checked again here, and only words the
  * learner has already uncovered are accepted.
@@ -337,7 +357,7 @@ export const completeSession = createServerFn({ method: "POST" })
         .array(
           z.object({
             wordId: z.string().max(80),
-            mode: z.enum(["recognition", "recall", "use", "revisit", "synonym", "antonym"]),
+            mode: z.enum(["recognition", "recall", "use", "revisit", "synonym", "antonym", ...EXTRA_MODES]),
             answer: z.string().max(500),
             hinted: z.boolean().default(false),
             ms: z.number().int().min(0).max(3600000).optional(),
@@ -355,7 +375,7 @@ export const completeSession = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (!learningEligible(p)) throw new Error("Complete onboarding and parent approval first.");
-    const found = foundWords(await allWords(db), await stonesDone(db, context.userId));
+    const found = foundWords(await allWords(db), await stonesDone(db, context.userId), trackOf(p?.track));
     const practised = new Map<string, Answer[]>();
     let correct = 0;
     for (const a of data.answers) {
@@ -392,6 +412,7 @@ export const completeStep = createServerFn({ method: "POST" })
             wordId: z.string(),
             answer: z.string().max(500),
             pair: z.enum(["synonym", "antonym"]).optional(),
+            kind: z.enum(EXTRA_MODES).optional(),
           }),
         )
         .min(1)
@@ -426,10 +447,14 @@ export const completeStep = createServerFn({ method: "POST" })
       if (!w) throw new Error("That word is not on this stone.");
       const ok = a.pair
         ? pairMatches(w, a.pair, a.answer)
-        : matchesAnswer(a.answer, step.kind === "meet" ? w.meaning : w.word);
+        : a.kind === "order"
+          ? orderMatches(a.answer, w.example)
+          : a.kind === "speak"
+            ? speechMatches(a.answer, w.word)
+            : matchesAnswer(a.answer, step.kind === "meet" && !a.kind ? w.meaning : w.word);
       if (ok) correct++;
-      // Closest-word and opposite questions never move a word's schedule.
-      if (a.pair) continue;
+      // Pair, sentence-order and speaking questions add practice without moving a word's schedule.
+      if (a.pair || a.kind === "speak" || a.kind === "order" || a.kind === "listen") continue;
       practised.set(w.id, [...(practised.get(w.id) ?? []), { evidence, correct: ok }]);
     }
     await remember(db, context.userId, practised);

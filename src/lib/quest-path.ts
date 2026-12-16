@@ -75,7 +75,7 @@ export function nextUnit(done: readonly string[], chapter: Chapter): Unit | null
 function stones(prefix: string, cuts: readonly [number, number, number, number], half: number) {
   const [a, b, c, d] = cuts;
   const uncover = (n: number, last = false) =>
-    `Uncover ${last ? "the final " : ""}${n} hidden words.`;
+    `Meet ${last ? "the final " : ""}${n} new words.`;
   const steps: Step[] = [
     {
       id: `${prefix}:meet-1`,

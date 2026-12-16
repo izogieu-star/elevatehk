@@ -17,7 +17,8 @@ import { saveGame } from "@/lib/quest.functions";
 import { feedback } from "@/lib/feedback";
 import { mulberry32, type Rng } from "@/game/sim/questions";
 import type { GameId } from "@/game/registry";
-import { storyEnding, storyOf } from "@/lib/gameStories";
+import { CAST_META, storyEnding, storyOf } from "@/lib/gameStories";
+import { CastPortrait } from "@/components/quest/cast";
 import type { StepId } from "@/lib/quest-path";
 import { ErrorNotice } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
@@ -83,6 +84,7 @@ export function Intro({
   return (
     <div className="panel game-intro">
       <span className="game-art">{icon}</span>
+      {story && <CastPortrait id={story.hero} compact />}
       <h2>{title}</h2>
       {story && <p className="game-story">{story.intro}</p>}
       {children}
@@ -118,8 +120,10 @@ export function Ending({
   const saved = save.mutation.data;
   const story = game ? storyOf(game) : null;
   return (
-    <div className="game-ending" role="status">
-      {story && <p className="game-story">{storyEnding(game!, won ?? false)}</p>}      <h2>{title}</h2>
+    <div className="game-ending lesson-enter" role="status">
+      {story && <CastPortrait id={story.hero} compact />}
+      {story && <p className="game-story">{storyEnding(game!, won ?? false)}</p>}
+      <h2>{title}</h2>
       <p>{note}</p>
       <div className="stat-big">{score}</div>
       <p>Your score</p>
@@ -346,7 +350,7 @@ export function MissionLayout({
       </div>
       {progress !== null && (
         <label className="game-journey">
-          {story!.hero}'s journey
+          {CAST_META[story!.hero].name}'s journey
           <span className="game-meter lift">
             <span style={{ width: `${progress}%` }} />
           </span>

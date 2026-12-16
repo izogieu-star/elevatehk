@@ -220,7 +220,7 @@ function SoundQuiz({ id, last }: { id: string; last: boolean }) {
         <span style={{ width: `${(at / round.length) * 100}%` }} />
       </div>
       <Guide
-        id="lyra"
+        id="shaz"
         mood={!answered ? "start" : right ? "right" : "wrong"}
         line={!answered ? "Listen closely." : right ? "Lovely blending." : "Hear it once more."}
       />

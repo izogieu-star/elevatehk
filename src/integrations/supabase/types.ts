@@ -277,6 +277,7 @@ export type Database = {
           reminder_seen: string | null
           reminder_time: string | null
           show_on_boards: boolean
+          speaking_paused_until: string | null
           track: string
         }
         ComputedFields: never
@@ -294,6 +295,7 @@ export type Database = {
           reminder_seen?: string | null
           reminder_time?: string | null
           show_on_boards?: boolean
+          speaking_paused_until?: string | null
           track?: string
         }
         Update: {
@@ -310,6 +312,7 @@ export type Database = {
           reminder_seen?: string | null
           reminder_time?: string | null
           show_on_boards?: boolean
+          speaking_paused_until?: string | null
           track?: string
         }
         Relationships: []

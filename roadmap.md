@@ -14,7 +14,7 @@
 - [x] Writing as an optional +50 XP bonus quest.
 - [x] Leaderboards for everyone under made-up nicknames (weekly XP, stones climbed, each game).
 - [x] Private groups joined by a code, with their own leaderboards (owner chose "Both").
-- [ ] Later missions: Beacon Keeper and Cargo Sort (both English) — when the owner asks. Star Stones and Firefly Trail are on hold: the owner wants English-only games for now.
+- [ ] Later English mission ideas: Star Stones and Firefly Trail remain unbuilt; the four approved English missions are now live.
 - [x] Three more word chapters (School and community, Everyday transactions, Expressing opinions), each its own staircase.
 - [x] Half-life memory engine, short review sessions (recognition → recall → use), Memory Stats drawer, opt-in in-app review reminder.
 - [ ] Phone or email review reminders — deferred: no delivery service exists and none may be added without the owner's approval.
@@ -41,3 +41,11 @@
 - [x] Primary short stories: three original stories with read-aloud, tap-a-word Chinese meanings and three questions each.
 - [ ] Recorded letter sounds for the sound quizzes — the device voice can only say whole words, so single sounds (/s/, /sh/) are not spoken yet; needs recorded clips and the owner's go-ahead.
 - [ ] More Primary content (stories for levels 3–6, more word chapters) and Primary-suited game levels — when the owner asks.
+
+Approved experience upgrade (16 Dec 2026):
+- [x] Stage 1: immediate new-word presentation, shared Duolingo-style lesson flow, clearer progress and increasingly independent questions.
+- [x] Stage 2: listen-and-spell, sentence ordering, hear-and-choose, contextual questions and both-track speaking with a 15-minute "Can't speak now" alternative.
+- [x] Stage 3: Shaz and Jehanne replace Lyra and Orion; distinct portraits and personalities for the game cast; consistent GUI and transitions.
+- [x] Stage 4: adaptive 3D quality, coloured and animated models, and clear success/failure movement in existing games.
+- [x] Stage 5: Beacon Keeper, Sentence Bridge, Cargo Sort and Rhyme Balloons, built and reviewed in sequence.
+- [x] Stage 6: both-track rule, browser, semantic-control, outcome and adaptive-performance checks; physical microphone/GPU checks remain for real devices.

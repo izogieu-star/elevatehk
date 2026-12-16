@@ -56,6 +56,15 @@ import {
 import type { Account } from "@/lib/quest-queries";
 import { pickDistractors } from "@/lib/distractors";
 import { mulberry32 } from "@/game/sim/questions";
+import {
+  EXTRA_LABEL,
+  jumbleSentence,
+  lessonExtras,
+  orderMatches,
+  speechMatches,
+  type ExtraMode,
+} from "@/lib/lessonQuestions";
+import { SpeakingPrompt, useSpeakingPause } from "@/components/quest/speaking";
 export const Route = createFileRoute("/_authenticated/learn")({
   validateSearch: z.object({ step: z.number().optional(), review: z.boolean().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -68,9 +77,9 @@ export const Route = createFileRoute("/_authenticated/learn")({
   notFoundComponent: () => <p>Lesson not found.</p>,
   component: Learn,
 });
-type Answer = { wordId: string; answer: string; pair?: PairKind };
-/** One question of a round: a word, asked the round's usual way or as a pair question. */
-type Ask = { w: Word; pair: PairKind | null };
+type Answer = { wordId: string; answer: string; pair?: PairKind; kind?: ExtraMode };
+/** One question of a round: a word, asked the round's usual way or as an extra English question. */
+type Ask = { w: Word; pair: PairKind | null; kind?: ExtraMode };
 type Saved = { correct: number; total: number; xp: number; first?: boolean; crowned?: string | null };
 function Learn() {
   const { data: content } = useSuspenseQuery(contentOptions());
@@ -230,7 +239,7 @@ function WordCollection({ words, hidden, all }: { words: Word[]; hidden: number;
         </h2>
         <MemoryStats words={all} reviews={account.reviews} />
       </div>
-      {!words.length && <p>Your first stone hides three words.</p>}
+      {!words.length && <p>Your first stone introduces three words.</p>}
       <ul>
         {words.map((w) => {
           const m = strength(memoryOf(account.reviews.find((r) => r.word_id === w.id)));
@@ -305,6 +314,7 @@ function StepRunner({
       mode={step.kind === "meet" ? "meaning" : step.kind}
       submit={submit}
       index={index}
+      track={trackOf(chapter.track)}
     />
   );
 }
@@ -326,111 +336,59 @@ function StepLinks({ index }: { index: number }) {
     </div>
   );
 }
-/** New words are uncovered one crystal at a time. */
+/** New words appear fully formed: no concealment and no extra reveal tap. */
 function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
   const [at, setAt] = useState(0);
-  const [open, setOpen] = useState(false);
   const [example, setExample] = useState<string | null>(null);
-  const [burst, setBurst] = useState(0);
   const personalize = useServerFn(personalizedExample);
   const ai = useMutation({ mutationFn: personalize, onSuccess: (r) => setExample(r.example) });
   const w = words[at];
   if (!w) return null;
   const last = at === words.length - 1;
   return (
-    <div className="word-stage">
-      <Guide
-        id="lyra"
-        mood={open ? "right" : "start"}
-        line={open ? "Say it aloud with me." : guideLine("lyra", "start", at)}
-      />
-      <div className="crystal-row" aria-label={`Word ${at + 1} of ${words.length}`}>
+    <div className="word-stage meet-stage">
+      <Guide id="shaz" mood="start" line="Listen, read, then continue." />
+      <div className="lesson-dots" aria-label={`Word ${at + 1} of ${words.length}`}>
         {words.map((x, i) => (
-          <Gem key={x.id} size={20} className={i < at || (i === at && open) ? "found" : ""} />
+          <Gem key={x.id} size={20} className={i <= at ? "found" : ""} />
         ))}
       </div>
-      {open ? (
-        <div className="word-card revealed" key={w.id}>
-          <Celebration burst={burst} />
-          <span className="tiny-tag">
-            NEW WORD {at + 1} OF {words.length}
-          </span>
-          {w.picture && (
-            <span className="word-picture" aria-hidden="true">
-              {w.picture}
-            </span>
-          )}
-          <h2>{w.word}</h2>
-          <Pronounce word={w} />
-          <span className="word-part">{w.part}</span>
-          <p className="gloss" lang="zh-Hant">
-            {w.gloss}
+      <div className="word-card revealed lesson-enter" key={w.id}>
+        <span className="tiny-tag">NEW WORD {at + 1} OF {words.length}</span>
+        {w.picture && <span className="word-picture" aria-hidden="true">{w.picture}</span>}
+        <h2>{w.word}</h2>
+        <Pronounce word={w} />
+        <span className="word-part">{w.part}</span>
+        <p className="gloss" lang="zh-Hant">{w.gloss}</p>
+        <p>{w.meaning}</p>
+        <SaySentence className="example" text={example ?? w.example} />
+        {w.collocations.length > 0 && (
+          <p className="tile-row" aria-label="Often seen as">
+            {w.collocations.map((c) => <span key={c}>{c}</span>)}
           </p>
-          <p>{w.meaning}</p>
-          <SaySentence className="example" text={example ?? w.example} />
-          {w.collocations.length > 0 && (
-            <p className="tile-row" aria-label="Often seen as">
-              {w.collocations.map((c) => (
-                <span key={c}>{c}</span>
-              ))}
-            </p>
-          )}
-          <div className="button-row">
-            <button
-              className="secondary-button"
-              onClick={() => ai.mutate({ data: { wordId: w.id } })}
-              disabled={ai.isPending}
-            >
-              <Sparkles size={14} />
-              {ai.isPending ? "Finding your example…" : "Make the example more like me"}
-            </button>
-          </div>
-          <ErrorNotice error={ai.error} />
-          {ai.data && !ai.data.personalized && (
-            <p style={{ fontSize: 10, marginTop: 10 }}>
-              Prepared example · personalized examples are unavailable right now.
-            </p>
-          )}
+        )}
+        <div className="button-row">
+          <button className="secondary-button" onClick={() => ai.mutate({ data: { wordId: w.id } })} disabled={ai.isPending}>
+            <Sparkles size={14} />
+            {ai.isPending ? "Finding your example…" : "Make the example more like me"}
+          </button>
         </div>
-      ) : (
-        <button
-          className="word-card crystal-card"
-          key={`hidden-${w.id}`}
-          onClick={() => {
-            setOpen(true);
-            setBurst((b) => b + 1);
-            play("gem");
-            speak(w.word);
-          }}
-        >
-          <span className="crystal" aria-hidden="true">
-            <Gem size={56} />
-          </span>
-          <span className="tiny-tag">
-            HIDDEN WORD {at + 1} OF {words.length}
-          </span>
-          <b>Tap the crystal to uncover it</b>
-        </button>
-      )}
+        <ErrorNotice error={ai.error} />
+        {ai.data && !ai.data.personalized && <p className="prepared-note">Prepared example · personalisation is unavailable right now.</p>}
+      </div>
       <div className="word-controls">
         <span />
-        <span>
-          {at + 1} / {words.length}
-        </span>
+        <span>{at + 1} / {words.length}</span>
         <button
           className="primary-button"
-          disabled={!open}
           onClick={() => {
             setExample(null);
             ai.reset();
             if (last) onDone();
-            else {
-              setAt(at + 1);
-              setOpen(false);
-            }
+            else setAt(at + 1);
           }}
         >
-          {last ? "Quick check" : "Next crystal"}
+          {last ? "Quick check" : "Next word"}
           <ArrowRight size={15} />
         </button>
       </div>
@@ -447,20 +405,26 @@ function WordPractice({
   mode,
   submit,
   index,
+  track,
 }: {
   words: Word[];
   pool: Word[];
   mode: "meaning" | "blank" | "spelling";
   submit: (answers: Answer[]) => Promise<Saved>;
   index?: number;
+  track: "primary" | "secondary";
 }) {
   // A stone of new words ends with each word's closest word or opposite.
   const first = useMemo<Ask[]>(
     () => [
       ...words.map((w) => ({ w, pair: null })),
       ...(mode === "meaning" ? pairPlan(words) : []),
+      ...lessonExtras(words, index ?? 0, track).flatMap((extra) => {
+        const w = words.find((x) => x.id === extra.id);
+        return w ? [{ w, pair: null, kind: extra.mode }] : [];
+      }),
     ],
-    [words, mode],
+    [words, mode, index, track],
   );
   const [queue, setQueue] = useState(first);
   const [streak, setStreak] = useState(0);
@@ -468,10 +432,12 @@ function WordPractice({
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState<boolean | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [chosen, setChosen] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const [burst, setBurst] = useState(0);
   const { data: account } = useSuspenseQuery(accountOptions());
   const query = useQueryClient();
+  const speaking = useSpeakingPause();
   const save = useMutation({
     mutationFn: submit,
     onSuccess: () => {
@@ -489,24 +455,30 @@ function WordPractice({
   const w = item?.w;
   if (!item || !w) return null;
   const pair = item.pair ? pairQuestion(w, item.pair, pool, at) : null;
+  const kind = item.kind === "speak" && speaking.paused ? "listen" : item.kind;
   function check(value: string) {
     if (feedback !== null || !w || !item) return;
     const ok = item.pair
       ? pairMatches(w, item.pair, value)
-      : matchesAnswer(value, mode === "meaning" ? w.meaning : w.word);
+      : kind === "order"
+        ? orderMatches(value, w.example)
+        : kind === "speak"
+          ? speechMatches(value, w.word)
+          : matchesAnswer(value, mode === "meaning" && !kind ? w.meaning : w.word);
     setFeedback(ok);
     setStreak(ok ? streak + 1 : 0);
     play(ok ? "correct" : "wrong");
     if (ok) setBurst((b) => b + 1);
     setAnswers((old) => [
       ...old,
-      { wordId: w.id, answer: value, ...(item.pair ? { pair: item.pair } : {}) },
+      { wordId: w.id, answer: value, ...(item.pair ? { pair: item.pair } : {}), ...(kind ? { kind } : {}) },
     ]);
-    if (!ok && at < first.length) setQueue((old) => [...old, item]);
+    if (!ok && at < first.length && !item.pair && (!kind || kind === "dictation")) setQueue((old) => [...old, item]);
   }
   function next() {
     setFeedback(null);
     setAnswer("");
+    setChosen([]);
     if (at + 1 === queue.length) {
       setDone(true);
       save.mutate(answers);
@@ -521,7 +493,7 @@ function WordPractice({
     );
     const unitName = save.data?.crowned;
     return (
-      <div className="word-stage panel round-done">
+        <div className="word-stage panel round-done lesson-enter">
         <Celebration burst={burst} />
         {index !== undefined && save.data && (
           <Staircase
@@ -563,7 +535,7 @@ function WordPractice({
       </div>
     );
   }
-  const guide = guideFor(item.pair ?? mode);
+  const guide = guideFor(item.pair ?? kind ?? mode);
   const moment = feedback === null ? "start" : feedback ? "right" : "wrong";
   const rng = useMemo(() => mulberry32(at * 7919 + w.id.length * 131 + 17), [at, w.id]);
   const distractors = useMemo(
@@ -574,10 +546,12 @@ function WordPractice({
     .filter((c, i, list) => list.indexOf(c) === i)
     .sort((a, b) => a.meaning.localeCompare(b.meaning));
   const blank = w.example.replace(new RegExp(w.word, "gi"), "_____");
+  const tiles = kind === "order" ? jumbleSentence(w.example, at + w.id.length) : [];
   const given = answers[answers.length - 1]?.answer;
+  const expected = kind === "order" ? w.example : mode === "meaning" && !kind ? w.meaning : w.word;
   return (
     <div className="word-stage">
-      <div className="step-bar">
+      <div className="step-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
       <Guide id={guide} mood={moment} line={guideLine(guide, moment, at, streak)} />
@@ -589,7 +563,9 @@ function WordPractice({
         <span className="tiny-tag">
           {item.pair
             ? PAIR_LABEL[item.pair]
-            : mode === "meaning"
+            : kind
+              ? EXTRA_LABEL[kind]
+              : mode === "meaning"
               ? "CHOOSE THE MATCHING MEANING"
               : mode === "blank"
                 ? "TAP THE MISSING WORD"
@@ -627,6 +603,68 @@ function WordPractice({
                 </button>
               ))}
             </div>
+          </>
+        ) : kind === "listen" ? (
+          <>
+            <button type="button" className="listen-prompt" onClick={() => speak(w.word)} disabled={feedback !== null}>
+              <Ear size={28} aria-hidden="true" /> Hear the word
+            </button>
+            <div className="quiz-options">
+              {choices.map((c) => (
+                <button
+                  key={c.id}
+                  disabled={feedback !== null}
+                  className={feedback === null ? "" : c.id === w.id ? "right" : given === c.word ? "wrong" : ""}
+                  onClick={() => check(c.word)}
+                >
+                  {"picture" in c && typeof c.picture === "string" ? <span aria-hidden="true">{c.picture} </span> : null}{c.word}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : kind === "dictation" ? (
+          <form onSubmit={(e) => { e.preventDefault(); check(answer); }}>
+            <div className="button-row listen-prompts">
+              <button type="button" className="listen-prompt" onClick={() => speak(w.word)} disabled={feedback !== null}>
+                <Ear size={26} aria-hidden="true" /> Hear the word
+              </button>
+              <button type="button" className="secondary-button" onClick={() => speak(w.word, true)} disabled={feedback !== null}>Slow</button>
+            </div>
+            <p className="spell-hint">Type exactly what you hear.</p>
+            <div className="field">
+              <label htmlFor="word-answer">Your spelling</label>
+              <input id="word-answer" value={answer} onChange={(e) => setAnswer(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} required disabled={feedback !== null} />
+            </div>
+            {feedback === null && <button className="primary-button">Check spelling</button>}
+          </form>
+        ) : kind === "order" ? (
+          <div className="sentence-builder">
+            <p>Tap the words in order.</p>
+            <div className="sentence-answer" aria-label="Your sentence">
+              {!chosen.length && <span>Your sentence…</span>}
+              {chosen.map((tile, position) => (
+                <button key={`${tile}-${position}`} type="button" disabled={feedback !== null} onClick={() => setChosen((old) => old.filter((_, i) => i !== position))}>
+                  {tiles[tile]}
+                </button>
+              ))}
+            </div>
+            <div className="word-bank sentence-tiles">
+              {tiles.map((tile, tileIndex) => (
+                <button key={`${tile}-${tileIndex}`} type="button" disabled={feedback !== null || chosen.includes(tileIndex)} onClick={() => setChosen((old) => [...old, tileIndex])}>
+                  {tile}
+                </button>
+              ))}
+            </div>
+            {feedback === null && (
+              <button className="primary-button" disabled={chosen.length !== tiles.length} onClick={() => check(chosen.map((tile) => tiles[tile]).join(" "))}>
+                Check sentence
+              </button>
+            )}
+          </div>
+        ) : kind === "speak" ? (
+          <>
+            <SpeakingPrompt text={w.word} onTranscript={check} onSkip={speaking.pause} pending={speaking.pending} />
+            <ErrorNotice error={speaking.error} />
           </>
         ) : mode === "meaning" ? (
           <>
@@ -715,9 +753,11 @@ function WordPractice({
               ? pairFeedback(w, item.pair, feedback, pair.answer)
               : feedback
                 ? "That’s it! Nicely done."
-                : `Not quite. The answer is “${mode === "meaning" ? w.meaning : w.word}”. We’ll try this word again.`}
+                : kind === "speak"
+                  ? `I heard something different. The target is “${w.word}”.`
+                  : `Not quite. The answer is “${expected}”.${!kind || kind === "dictation" ? " We’ll try this word again." : ""}`}
             {!pair && w.usage_tip && <span>Tip: {w.usage_tip}</span>}
-            {mode !== "meaning" && <Pronounce word={w} />}
+            {(mode !== "meaning" || kind) && <Pronounce word={w} />}
           </div>
         )}
       </div>

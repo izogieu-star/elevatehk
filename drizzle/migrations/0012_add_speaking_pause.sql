@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN speaking_paused_until timestamptz;

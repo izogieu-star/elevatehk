@@ -85,6 +85,20 @@
       "when": 1797321846074,
       "tag": "0011_primary_stories",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797400675300,
+      "tag": "0012_add_speaking_pause",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797401508708,
+      "tag": "0013_allow_four_english_games",
+      "breakpoints": true
     }
   ]
 }

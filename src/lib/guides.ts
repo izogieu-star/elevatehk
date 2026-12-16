@@ -1,60 +1,55 @@
-// The two academy guides who keep a learner company through a lesson or a review.
-// Pure TypeScript: who speaks and what they say. Lines are a few words, never a lecture.
-export type GuideId = "lyra" | "orion";
+// Shaz and Jehanne keep a learner company. Pure data: a few words, never a lecture.
+export type GuideId = "shaz" | "jehanne";
 export const GUIDES: Record<GuideId, { name: string; role: string; about: string }> = {
-  lyra: {
-    name: "Lyra",
-    role: "Keeper of Nuance",
-    about: "Lyra stays with you while you weigh meanings, close words and opposites.",
+  shaz: {
+    name: "Shaz",
+    role: "Guide to Meaning",
+    about: "Calm and precise, Shaz notices nuance and explains how a word really works.",
   },
-  orion: {
-    name: "Orion",
-    role: "Guardian of Clarity",
-    about: "Orion stays with you while you spell, recall and use a word from memory.",
+  jehanne: {
+    name: "Jehanne",
+    role: "Guide to Confidence",
+    about: "Warm and energetic, Jehanne champions every recall, spelling and small step forward.",
   },
 };
-/** Lyra walks with choosing questions (meanings, pairs); Orion with typed or placed words. */
+/** Shaz handles meaning and listening; Jehanne handles production, spelling and momentum. */
 export function guideFor(ask: string): GuideId {
-  return ["meaning", "recognition", "synonym", "antonym", "meet"].includes(ask) ? "lyra" : "orion";
+  return ["meaning", "recognition", "synonym", "antonym", "meet", "listen"].includes(ask)
+    ? "shaz"
+    : "jehanne";
 }
 /** "noted" is a miss that will not come back, such as a missed opposite in a review. */
 export type Moment = "start" | "right" | "wrong" | "noted" | "retry" | "hint";
 const LINES: Record<GuideId, Record<Moment, readonly string[]>> = {
-  lyra: {
-    start: ["I’m right beside you.", "Take your time.", "Listen to the word."],
-    right: ["Lovely.", "Exactly so.", "You felt the difference."],
-    wrong: ["No rush. It comes back once more.", "That one is tricky. We’ll meet it again."],
-    noted: ["Now you know it.", "A new shade learned."],
-    retry: ["So close. Look once more."],
-    hint: ["Here is a little light."],
+  shaz: {
+    start: ["Look at the meaning.", "Notice the small difference.", "Listen first."],
+    right: ["Precisely.", "That meaning fits.", "You saw the nuance."],
+    wrong: ["Pause. Compare the meanings.", "A useful clue for next time."],
+    noted: ["A useful distinction.", "Meaning noted. Continue."],
+    retry: ["Nearly. Check the sense."],
+    hint: ["A clue, not the answer."],
   },
-  orion: {
-    start: ["Steady. You’ve got this.", "Eyes up. One word at a time.", "From memory, now."],
-    right: ["Clean strike.", "Sharp recall.", "Clear as day."],
-    wrong: ["Shake it off. It comes back once more.", "Even guardians miss. Again later."],
-    noted: ["Noted. Onward."],
-    retry: ["Nearly. Check the letters."],
-    hint: ["A little light for you."],
+  jehanne: {
+    start: ["You can do this.", "One bright step now.", "Trust your memory."],
+    right: ["Brilliant!", "That’s your momentum!", "You did it!"],
+    wrong: ["Good try. Once more later.", "A stumble, not a stop."],
+    noted: ["Noted. Keep shining."],
+    retry: ["So close! Try the letters."],
+    hint: ["A little boost for you."],
   },
 };
-/** What the guide says. `n` is the question number, so lines rotate; `streak` counts rights in a row. */
 export function guideLine(guide: GuideId, moment: Moment, n = 0, streak = 0) {
   if (moment === "right" && streak >= 3) return `${streak} in a row!`;
   const lines = LINES[guide][moment];
   return lines[n % lines.length] ?? lines[0]!;
 }
-/** What the angel says when a stone, a section or a review session is finished. */
 export function angelLine(
   kind: "stone" | "replay" | "section" | "review",
   section = 1,
 ): { title: string; line: string } {
   if (kind === "section")
-    return {
-      title: `Section ${section} complete!`,
-      line: "You climbed every stone. Rise, word-bearer.",
-    };
+    return { title: `Section ${section} complete!`, line: "Every stone is yours. Onward, word-bearer." };
   if (kind === "replay") return { title: "Stronger than last time.", line: "Well kept." };
-  if (kind === "review")
-    return { title: "Session finished.", line: "Your words are safe with you." };
+  if (kind === "review") return { title: "Session finished.", line: "Your words are safe with you." };
   return { title: "One stone higher.", line: "Well climbed." };
 }

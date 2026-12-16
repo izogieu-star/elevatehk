@@ -3,8 +3,10 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GlideState } from "@/game/sim/glide";
 import { BIRD, STONE } from "./palette";
+import owlModel from "@/assets/models/owl.glb.asset.json";
 import {
   Cloud,
+  GameModel,
   ReadySignal,
   SkyLights,
   hash,
@@ -21,50 +23,10 @@ const ISLETS = { COUNT: 5, SPAN: 130 } as const;
 type Props = { sim: RefObject<GlideState | null>; step: (dt: number) => void };
 
 function Bird({ wings }: { wings: RefObject<(THREE.Group | null)[]> }) {
+  // A textured CC0 owl replaces the old sphere-and-box stand-in. Its own wing clip supplies motion.
   return (
-    <group>
-      <mesh scale={[0.42, 0.38, 0.78]}>
-        <sphereGeometry args={[1, 14, 10]} />
-        <meshStandardMaterial color={BIRD.body} flatShading roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.2, -0.66]}>
-        <sphereGeometry args={[0.27, 12, 9]} />
-        <meshStandardMaterial color={BIRD.body} flatShading roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.17, -0.98]} rotation-x={-Math.PI / 2}>
-        <coneGeometry args={[0.09, 0.26, 6]} />
-        <meshStandardMaterial color={BIRD.beak} flatShading />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.17, 0.27, -0.84]}>
-          <sphereGeometry args={[0.045, 8, 6]} />
-          <meshBasicMaterial color={BIRD.eye} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.05, 0.86]} rotation-x={-0.2} scale={[0.34, 0.05, 0.42]}>
-        <coneGeometry args={[1, 1.4, 4]} />
-        <meshStandardMaterial color={BIRD.wing} flatShading />
-      </mesh>
-      {[-1, 1].map((side, i) => (
-        <group
-          key={side}
-          position={[side * 0.3, 0.12, -0.05]}
-          ref={(el) => {
-            wings.current[i] = el;
-          }}
-        >
-          <mesh position={[side * 0.62, 0, 0.05]} scale={[1.25, 0.06, 0.62]}>
-            <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial color={BIRD.wing} flatShading roughness={0.6} />
-          </mesh>
-          {side === -1 && (
-            <mesh position={[-0.55, 0, 0.05]} scale={[0.22, 0.1, 0.68]}>
-              <boxGeometry args={[1, 1, 1]} />
-              <meshStandardMaterial color={BIRD.band} roughness={0.9} />
-            </mesh>
-          )}
-        </group>
-      ))}
+    <group rotation-y={Math.PI * 0.25} position-y={-0.75}>
+      <GameModel url={owlModel.url} height={1.8} animate animation="fly" color="#7c4a2d" />
     </group>
   );
 }

@@ -121,10 +121,10 @@ describe("pair questions in a review session", () => {
   });
 });
 describe("guides and the angel", () => {
-  it("sends Lyra to choosing questions and Orion to typed ones", () => {
-    for (const ask of ["meaning", "recognition", "synonym", "antonym"])
-      expect(guideFor(ask)).toBe("lyra");
-    for (const ask of ["recall", "use", "spelling", "blank"]) expect(guideFor(ask)).toBe("orion");
+  it("sends Shaz to meaning questions and Jehanne to production questions", () => {
+    for (const ask of ["meaning", "recognition", "synonym", "antonym", "meet", "listen"])
+      expect(guideFor(ask)).toBe("shaz");
+    for (const ask of ["recall", "use", "spelling", "blank", "speak", "order"]) expect(guideFor(ask)).toBe("jehanne");
   });
   it("keeps every line short", () => {
     const moments: Moment[] = ["start", "right", "wrong", "noted", "retry", "hint"];
@@ -132,7 +132,7 @@ describe("guides and the angel", () => {
       for (const m of moments)
         for (let n = 0; n < 4; n++)
           expect(guideLine(id, m, n).split(" ").length).toBeLessThanOrEqual(8);
-    expect(guideLine("orion", "right", 0, 4)).toBe("4 in a row!");
+    expect(guideLine("jehanne", "right", 0, 4)).toBe("4 in a row!");
   });
   it("marks a finished section differently from a single stone", () => {
     expect(angelLine("section", 2).title).toBe("Section 2 complete!");

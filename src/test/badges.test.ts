@@ -43,7 +43,7 @@ describe("Badges", () => {
     const gameOn = byId(badgesOf(account({ scores: [score("weave")] })));
     expect(gameOn["game-on"]!.earned).toBe(true);
     expect(gameOn["hall-regular"]!.earned).toBe(false);
-    expect(gameOn["hall-regular"]!.progress).toBe("1 of 8 games");
+    expect(gameOn["hall-regular"]!.progress).toBe("1 of 12 games");
   });
   it("counts a full chapter only when all ten stones are done, in the right track", () => {
     const chapter = chaptersOf("primary")[0]!;

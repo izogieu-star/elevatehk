@@ -5,7 +5,9 @@ import { z } from "zod";
 import {
   ArrowLeft,
   ArrowRight,
+  Balloon,
   Bird,
+  Blocks,
   ChevronLeft,
   ChevronRight,
   CloudRain,
@@ -13,6 +15,7 @@ import {
   Lamp,
   Layers,
   Lock,
+  PackageCheck,
   Pause,
   ScrollText,
   Sparkles,
@@ -44,6 +47,10 @@ import MendGame from "@/components/quest/games/mend";
 import { foundWords, trackOf } from "@/lib/quest-path";
 import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
+import { CastPortrait } from "@/components/quest/cast";
+import { BeaconGame, BridgeGame, CargoGame, RhymeGame } from "@/components/quest/games/english-games";
+import { SOUND_SETS, soundOpen } from "@/lib/phonics";
+import type { SoundWord } from "@/game/sim/rhyme";
 const RunnerScene = lazy(() => import("@/game/scene/runner-scene"));
 const GlideScene = lazy(() => import("@/game/scene/glide-scene"));
 const ART = {
@@ -55,7 +62,12 @@ const ART = {
   lantern: Lamp,
   weave: Sparkles,
   mend: ScrollText,
+  beacon: Lamp,
+  bridge: Blocks,
+  cargo: PackageCheck,
+  rhyme: Balloon,
 };
+const WORD_MISSIONS: readonly GameId[] = ["beacon", "bridge", "cargo"];
 export const Route = createFileRoute("/_authenticated/games")({
   validateSearch: z.object({ game: z.string().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -79,7 +91,11 @@ function Games() {
   const wordsReady = words.length >= MATCH.MIN_WORDS;
   const chosen = OPEN_GAMES.find((g) => g.id === game);
   const selected: GameId | null =
-    chosen && (chosen.kind === "mission" || wordsReady) ? chosen.id : null;
+    chosen && (WORD_MISSIONS.includes(chosen.id) ? wordsReady : chosen.kind === "mission" || wordsReady) ? chosen.id : null;
+  const taughtSounds = account.finished.filter((k) => k.startsWith("phonics:")).map((k) => k.slice(8));
+  const rhymeBank: SoundWord[] = SOUND_SETS.filter((_, i) => soundOpen(i, taughtSounds)).flatMap((set) =>
+    set.words.map(([word, sounds, near, picture]) => ({ word, sounds, near: near.map((x) => x[0]!).filter(Boolean), ...(picture ? { picture } : {}) })),
+  );
   return (
     <Shell active="Games" signedIn xp={stats.xp} streak={stats.streak}>
       {selected ? (
@@ -102,6 +118,14 @@ function Games() {
             <LanternGame />
           ) : selected === "weave" ? (
             <WeaveGame />
+          ) : selected === "beacon" ? (
+            <BeaconGame words={words} />
+          ) : selected === "bridge" ? (
+            <BridgeGame words={words} />
+          ) : selected === "cargo" ? (
+            <CargoGame words={words} />
+          ) : selected === "rhyme" ? (
+            <RhymeGame bank={rhymeBank} />
           ) : (
             <MendGame start={account.progress.find((p) => p.game === "mend")?.stage ?? 1} />
           )}
@@ -122,8 +146,8 @@ function Games() {
                   <span className={`game-art ${g.id}`} aria-hidden="true">
                     <Icon size={40} />
                   </span>
+                  <CastPortrait id={storyOf(g.id).hero} compact />
                   <h2>{g.title}</h2>
-                  <p className="game-story">{storyOf(g.id).intro}</p>
                   <p>{g.mission}</p>
                   <p className="game-tags">
                     {g.skills.map((skill) => (
@@ -138,7 +162,7 @@ function Games() {
                           : "")
                       : "Not played yet"}
                   </p>
-                  {g.kind === "word" && !wordsReady ? (
+                  {(g.kind === "word" || WORD_MISSIONS.includes(g.id)) && !wordsReady ? (
                     <Link className="secondary-button" to="/learn">
                       <Lock size={15} /> Uncover {MATCH.MIN_WORDS} words on the staircase to play
                     </Link>

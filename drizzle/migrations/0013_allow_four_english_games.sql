@@ -1,0 +1,4 @@
+ALTER TABLE public.game_scores DROP CONSTRAINT game_scores_game_check;
+ALTER TABLE public.game_scores ADD CONSTRAINT game_scores_game_check CHECK (game = ANY (ARRAY['memory'::text, 'number'::text, 'runner'::text, 'glide'::text, 'crane'::text, 'packing'::text, 'chameleon'::text, 'rain'::text, 'tram'::text, 'lantern'::text, 'stars'::text, 'match'::text, 'weave'::text, 'mend'::text, 'beacon'::text, 'bridge'::text, 'cargo'::text, 'rhyme'::text]));
+ALTER TABLE public.game_progress DROP CONSTRAINT game_progress_game_check;
+ALTER TABLE public.game_progress ADD CONSTRAINT game_progress_game_check CHECK (game = ANY (ARRAY['runner'::text, 'glide'::text, 'crane'::text, 'packing'::text, 'chameleon'::text, 'rain'::text, 'tram'::text, 'lantern'::text, 'stars'::text, 'match'::text, 'weave'::text, 'mend'::text, 'beacon'::text, 'bridge'::text, 'cargo'::text, 'rhyme'::text]));

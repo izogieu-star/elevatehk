@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Lightbulb, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Ear, Lightbulb, RotateCcw, X } from "lucide-react";
 import { accountOptions, type Word } from "@/lib/quest-queries";
 import { completeSession } from "@/lib/quest.functions";
 import { closeAnswer } from "@/lib/quest-rules";
@@ -16,6 +16,7 @@ import {
   feedbackFor,
   gapSentence,
   isPair,
+  countsForMemory,
   rightAnswer,
   withRevisit,
   type Item,
@@ -28,12 +29,16 @@ import { MemoryStats } from "./memory-stats";
 import { AngelCheer, Guide } from "./guide";
 import { InfoTip } from "./info-tip";
 import { Pronounce, SaySentence } from "./say";
+import { EXTRA_LABEL, jumbleSentence } from "@/lib/lessonQuestions";
+import { SpeakingPrompt, useSpeakingPause } from "./speaking";
+import { speak } from "@/lib/feedback";
 type Given = { wordId: string; mode: Mode; answer: string; hinted: boolean; ms: number };
 const LABEL: Record<Mode, string> = {
   recognition: "CHOOSE THE MATCHING MEANING",
   recall: "TYPE THE WORD FROM MEMORY",
   use: "TYPE THE MISSING WORD",
   revisit: "ONE MORE LOOK · TAP THE MISSING WORD",
+  ...EXTRA_LABEL,
   ...PAIR_LABEL,
 };
 /**
@@ -56,7 +61,7 @@ export function ReviewSession({ words }: { words: Word[] }) {
   const [due, setDue] = useState<number | null>(null);
   useEffect(() => setDue(dueWords(candidates, Date.now()).length), [candidates]);
   const start = (extra: boolean) => {
-    const queue = buildSession(candidates, Date.now(), { extra });
+    const queue = buildSession(candidates, Date.now(), { extra, enrich: true });
     if (queue.length) setRound({ key: Date.now(), queue });
   };
   if (round)
@@ -134,6 +139,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
     null,
   );
   const [answers, setAnswers] = useState<Given[]>([]);
+  const [chosen, setChosen] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const [burst, setBurst] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -143,6 +149,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
   }, [at]);
   const finish = useServerFn(completeSession);
   const query = useQueryClient();
+  const speaking = useSpeakingPause();
   const save = useMutation({
     mutationFn: (list: Given[]) => finish({ data: { answers: list } }),
     onSuccess: () => {
@@ -173,12 +180,12 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
   if (done) {
     const cheer = angelLine("review");
     const missed = [
-      ...new Set(answers.filter((a) => !isPair(a.mode) && !isRight(a, words)).map((a) => a.wordId)),
+      ...new Set(answers.filter((a) => countsForMemory(a.mode) && !isRight(a, words)).map((a) => a.wordId)),
     ]
       .map((id) => words.find((x) => x.id === id)?.word)
       .filter(Boolean);
     return (
-      <div className="word-stage review-stage panel round-done">
+      <div className="word-stage review-stage panel round-done lesson-enter">
         <Celebration burst={burst} />
         <AngelCheer title={cheer.title} line={cheer.line} />
         <p style={{ marginTop: 14 }}>
@@ -212,13 +219,14 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
     );
   }
   if (!item || !w) return null;
-  const mode = item.mode;
-  const isTyped = mode === "recall" || mode === "use";
+  const mode = item.mode === "speak" && speaking.paused ? "listen" : item.mode;
+  const isTyped = mode === "recall" || mode === "use" || mode === "dictation";
   // A closest-word or opposite question: the choices are plain words, not meanings.
   const pair = isPair(mode) ? pairQuestion(w, mode, words, at) : null;
   // A revisit shows a different sentence from the one the word was first asked with.
   const firstMode = queue.find((q) => q.id === w.id)?.mode;
   const sentence = gapSentence(w, mode === "revisit" && firstMode === "use");
+  const tiles = mode === "order" ? jumbleSentence(w.example, at + w.id.length) : [];
   const others = words.filter((x) => x.id !== w.id);
   const choices = [
     w,
@@ -261,6 +269,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
     setRetry(null);
     setHinted(false);
     setTyped("");
+    setChosen([]);
     if (at + 1 === queue.length) {
       setDone(true);
       save.mutate(answers);
@@ -280,7 +289,7 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
         : "start";
   return (
     <div className="word-stage review-stage" data-mode={mode} ref={stage}>
-      <div className="step-bar">
+      <div className="step-bar" role="progressbar" aria-label="Review progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
       <Guide id={guide} mood={moment} line={guideLine(guide, moment, at, streak)} />
@@ -293,6 +302,17 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
             <Pronounce word={w} />
             <span className="word-part">{w.part}</span>
           </>
+        ) : mode === "listen" || mode === "dictation" ? (
+          <div className="button-row listen-prompts">
+            <button type="button" className="listen-prompt" onClick={() => speak(w.word)} disabled={!!result}>
+              <Ear size={26} aria-hidden="true" /> Hear the word
+            </button>
+            <button type="button" className="secondary-button" onClick={() => speak(w.word, true)} disabled={!!result}>Slow</button>
+          </div>
+        ) : mode === "order" ? (
+          <p>Use every tile once to build the sentence.</p>
+        ) : mode === "speak" ? (
+          <p>Speak naturally. You can retry if the microphone misses you.</p>
         ) : mode === "recall" ? (
           <>
             <h2 className="gloss" lang="zh-Hant">
@@ -306,7 +326,27 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
             <span className="word-part">{w.part}</span>
           </>
         )}
-        {isTyped ? (
+        {mode === "order" ? (
+          <div className="sentence-builder">
+            <div className="sentence-answer" aria-label="Your sentence">
+              {!chosen.length && <span>Your sentence…</span>}
+              {chosen.map((tile, position) => (
+                <button key={`${tile}-${position}`} type="button" disabled={!!result} onClick={() => setChosen((old) => old.filter((_, i) => i !== position))}>{tiles[tile]}</button>
+              ))}
+            </div>
+            <div className="word-bank sentence-tiles">
+              {tiles.map((tile, tileIndex) => (
+                <button key={`${tile}-${tileIndex}`} type="button" disabled={!!result || chosen.includes(tileIndex)} onClick={() => setChosen((old) => [...old, tileIndex])}>{tile}</button>
+              ))}
+            </div>
+            {!result && <button className="primary-button" disabled={chosen.length !== tiles.length} onClick={() => check(chosen.map((tile) => tiles[tile]).join(" "))}>Check sentence</button>}
+          </div>
+        ) : mode === "speak" ? (
+          <>
+            <SpeakingPrompt text={w.word} onTranscript={check} onSkip={speaking.pause} pending={speaking.pending} />
+            <ErrorNotice error={speaking.error} />
+          </>
+        ) : isTyped ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -317,7 +357,9 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
               <p className="spell-hint">
                 {mode === "recall"
                   ? `${w.word.length} letters, starting with “${w.word[0]}”`
-                  : `It means: ${w.meaning}`}
+                  : mode === "dictation"
+                    ? `${w.word.length} letters`
+                    : `It means: ${w.meaning}`}
               </p>
             )}
             {retry && !result && (

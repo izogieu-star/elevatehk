@@ -2,10 +2,11 @@ import { Suspense, useRef, type RefObject } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { RunnerState } from "@/game/sim/runner";
+import climberModel from "@/assets/models/climber.glb.asset.json";
 import { GEMS, STONE } from "./palette";
 import {
-  Climber,
   Cloud,
+  GameModel,
   ReadySignal,
   SkyLights,
   hash,
@@ -14,7 +15,6 @@ import {
   makeLabelTexture,
   makeRockGeometry,
   useDisposable,
-  type ClipName,
 } from "./shared";
 
 const LANE_WIDTH = 2.3;
@@ -38,7 +38,6 @@ function World({ sim, step }: Props) {
       dispose: () => cache.forEach((t) => t.dispose()),
     };
   });
-  const clip = useRef<ClipName>("walk");
   const runner = useRef<THREE.Group>(null);
   const slabs = useRef<(THREE.Group | null)[]>([]);
   const clouds = useRef<(THREE.Group | null)[]>([]);
@@ -46,15 +45,15 @@ function World({ sim, step }: Props) {
   const gems = useRef<(THREE.Mesh | null)[]>([]);
   const tags = useRef<(THREE.Sprite | null)[]>([]);
   const ring = useRef<THREE.Mesh>(null);
-  const fx = useRef({ ring: 1, jump: 0, last: 0 });
+  const fx = useRef({ ring: 1, jump: 0, last: 0, answered: 0, stumble: 0 });
   const gemMaterials = useDisposable(() => {
     const list = GEMS.map(
       (color) =>
         new THREE.MeshStandardMaterial({
           color,
-          flatShading: true,
-          roughness: 0.25,
-          metalness: 0.1,
+          flatShading: false,
+          roughness: 0.18,
+          metalness: 0.28,
         }),
     );
     return { list, dispose: () => list.forEach((m) => m.dispose()) };
@@ -69,10 +68,14 @@ function World({ sim, step }: Props) {
     if (s.correct > f.last) {
       f.ring = 0;
       f.jump = 0.45;
+    } else if (s.answered > f.answered) {
+      f.stumble = 0.5;
     }
     f.last = s.correct;
+    f.answered = s.answered;
     f.ring = Math.min(1, f.ring + dt * 2.4);
     f.jump = Math.max(0, f.jump - dt);
+    f.stumble = Math.max(0, f.stumble - dt);
     // Stone causeway: slabs recycle under the runner, each keeping its own tilt.
     const first = Math.floor(s.z / SLAB.SPACING);
     slabs.current.forEach((slab, i) => {
@@ -122,14 +125,16 @@ function World({ sim, step }: Props) {
     });
     if (runner.current) {
       const hop = f.jump > 0 ? Math.sin((1 - f.jump / 0.45) * Math.PI) * 0.7 : 0;
-      runner.current.position.set((s.x - 1) * LANE_WIDTH, hop, 0);
-      runner.current.rotation.z = (s.x - s.lane) * 0.35;
-      clip.current = s.over ? "idle" : f.jump > 0 ? "jump" : "walk";
+      const stumble = f.stumble > 0 ? Math.sin((1 - f.stumble / 0.5) * Math.PI) : 0;
+      runner.current.position.set((s.x - 1) * LANE_WIDTH, hop - stumble * 0.18, 1.15);
+      runner.current.rotation.z = (s.x - s.lane) * 0.35 + stumble * 0.32;
+      runner.current.rotation.x = stumble * 0.28;
     }
     if (ring.current) {
       ring.current.position.x = (s.x - 1) * LANE_WIDTH;
       ring.current.scale.setScalar(0.6 + f.ring * 2.2);
       (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - f.ring) * 0.8;
+      (ring.current.material as THREE.MeshBasicMaterial).color.set(f.stumble > 0 ? STONE.wrong : STONE.done);
     }
   });
   return (
@@ -193,7 +198,7 @@ function World({ sim, step }: Props) {
       <Suspense fallback={null}>
         <group ref={runner}>
           <group rotation-y={Math.PI} position-y={0.37}>
-            <Climber clip={clip} height={1.15} />
+            <GameModel url={climberModel.url} height={1.55} animate animation="walk" />
           </group>
         </group>
       </Suspense>

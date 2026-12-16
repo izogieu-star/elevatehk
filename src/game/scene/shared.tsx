@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, useAnimations, useGLTF } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer, PerformanceMonitor, useAnimations, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneModel } from "three/examples/jsm/utils/SkeletonUtils.js";
 import climberModel from "@/assets/models/climber.glb.asset.json";
@@ -39,6 +39,32 @@ function normalize(object: THREE.Object3D, height: number) {
   return object;
 }
 export type ClipName = "idle" | "walk" | "jump";
+/** A normalised CC0 model. Its own first animation plays when one is supplied. */
+export function GameModel({ url, height = 1, animate = false, animation, color }: { url: string; height?: number; animate?: boolean; animation?: string; color?: string }) {
+  const { scene, animations } = useGLTF(url);
+  const group = useRef<THREE.Group>(null);
+  const model = useMemo(() => {
+    const copy = normalize(cloneModel(scene), height);
+    if (color) copy.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const source = (Array.isArray(child.material) ? child.material[0] : child.material) as THREE.MeshStandardMaterial;
+        const material = source.clone();
+        material.color.set(color);
+        material.roughness = 0.78;
+        child.material = material;
+      }
+    });
+    return copy;
+  }, [scene, height, color]);
+  const { actions, names } = useAnimations(animations, group);
+  useEffect(() => {
+    const name = (animation && names.includes(animation)) ? animation : names[0];
+    if (!animate || !name) return;
+    actions[name]?.reset().fadeIn(0.15).play();
+    return () => { actions[name]?.fadeOut(0.1); };
+  }, [actions, animate, animation, names]);
+  return <group ref={group}><primitive object={model} /></group>;
+}
 /**
  * The learner's figure. `clip` is read every frame so callers switch it without re-rendering.
  * `castShadow` marks every part of the model as a shadow caster, for scenes with real shadows.
@@ -253,10 +279,18 @@ export function SkyLights({
 /** Marks the wrapper once a real frame has drawn, so checks can wait for the scene. */
 export function ReadySignal({ onReady }: { onReady: () => void }) {
   const sent = useRef(false);
+  const setDpr = useThree((state) => state.setDpr);
   useFrame(() => {
     if (sent.current) return;
     sent.current = true;
     onReady();
   });
-  return null;
+  return (
+    <PerformanceMonitor
+      flipflops={3}
+      onDecline={() => setDpr(1)}
+      onFallback={() => setDpr(0.85)}
+      onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, wantShadows() ? 1.75 : 1.25))}
+    />
+  );
 }

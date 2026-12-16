@@ -1,9 +1,9 @@
-import lyra from "@/assets/elevate-guide-lyra.png.asset.json";
-import orion from "@/assets/elevate-guide-orion.png.asset.json";
+import shaz from "@/assets/elevate-shaz.webp.asset.json";
+import jehanne from "@/assets/elevate-jehanne.webp.asset.json";
 import { GUIDES, type GuideId } from "@/lib/guides";
 import { ElevateMascot } from "./elevate-mascot";
 import { InfoTip } from "./info-tip";
-const PORTRAIT: Record<GuideId, string> = { lyra: lyra.url, orion: orion.url };
+const PORTRAIT: Record<GuideId, string> = { shaz: shaz.url, jehanne: jehanne.url };
 /**
  * The guide who keeps the learner company during a round: a portrait and one short line.
  * Tapping the portrait says who they are. The line is company, not instruction, so it is

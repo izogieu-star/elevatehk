@@ -2,6 +2,7 @@
 import { isDue, recallNow, type Evidence, type Memory } from "./memoryEngine";
 import { matchesAnswer } from "./quest-rules";
 import { pairFeedback, pairMatches, type PairKind } from "./wordPairs";
+import { orderMatches, speechMatches, type ExtraMode } from "./lessonQuestions";
 export const SESSION = {
   /** Words in one session. Missed words add one extra question each. */
   SIZE: 6,
@@ -17,7 +18,7 @@ export const SESSION = {
  * different sentence near the end ("revisit"). A few words are also asked for their closest
  * word ("synonym") or their opposite ("antonym"), after the word itself has been answered.
  */
-export type Mode = "recognition" | "recall" | "use" | "revisit" | PairKind;
+export type Mode = "recognition" | "recall" | "use" | "revisit" | PairKind | ExtraMode;
 /** `pairs` lists the pair questions a word can be asked; leave it out for none. */
 export type Candidate = { id: string; memory: Memory | null; pairs?: readonly PairKind[] };
 export type Item = { id: string; mode: Mode };
@@ -27,6 +28,10 @@ const ORDER: Record<Mode, number> = {
   use: 2,
   synonym: 3,
   antonym: 3,
+  listen: 3,
+  dictation: 3,
+  order: 3,
+  speak: 3,
   revisit: 4,
 };
 export const isPair = (mode: Mode): mode is PairKind => mode === "synonym" || mode === "antonym";
@@ -46,7 +51,7 @@ export function dueWords(candidates: readonly Candidate[], now: number) {
 export function buildSession(
   candidates: readonly Candidate[],
   now: number,
-  options: { size?: number; newMax?: number; extra?: boolean } = {},
+  options: { size?: number; newMax?: number; extra?: boolean; enrich?: boolean } = {},
 ): Item[] {
   const size = options.size ?? SESSION.SIZE;
   const weakestFirst = (a: Candidate, b: Candidate) =>
@@ -61,7 +66,13 @@ export function buildSession(
     picked.push(...early.slice(0, size - picked.length));
   }
   const main: Item[] = picked.map((c) => ({ id: c.id, mode: nextMode(c.memory) }));
-  return [...main, ...pairItems(picked)]
+  const extras: Item[] = options.enrich
+    ? picked.slice(0, 3).map((c, i) => ({
+        id: c.id,
+        mode: (["dictation", "order", "speak"] as const)[i]!,
+      }))
+    : [];
+  return [...main, ...pairItems(picked), ...extras]
     .map((q, i) => ({ ...q, i }))
     .sort((a, b) => ORDER[a.mode] - ORDER[b.mode] || a.i - b.i)
     .map(({ id, mode }) => ({ id, mode }));
@@ -86,14 +97,16 @@ function pairItems(picked: readonly Candidate[]): Item[] {
 export function withRevisit(queue: readonly Item[], at: number): Item[] {
   const missed = queue[at];
   // A missed pair question shows the answer and moves on: it is about the word's relatives.
-  if (!missed || missed.mode === "revisit" || isPair(missed.mode)) return [...queue];
+  if (!missed || missed.mode === "revisit" || isPair(missed.mode) || ["order", "speak", "listen"].includes(missed.mode)) return [...queue];
   if (queue.some((q) => q.id === missed.id && q.mode === "revisit")) return [...queue];
   return [...queue, { id: missed.id, mode: "revisit" }];
 }
 /** What a correct answer in this mode shows. A hint or a second try makes it weak evidence. */
 export function evidenceOf(mode: Mode, hinted: boolean): Evidence {
   if (mode === "recognition" || isPair(mode)) return "recognition";
+  if (mode === "listen" || mode === "order" || mode === "speak") return "recognition";
   if (mode === "revisit" || hinted) return "hinted";
+  if (mode === "dictation") return "recall";
   return mode;
 }
 type Taught = {
@@ -112,15 +125,17 @@ type Checked = {
   antonyms: readonly string[];
 };
 /** Whether an answer is right for the way the word was asked. Used on the device and the server. */
-export function rightAnswer(w: Checked, mode: Mode, answer: string) {
+export function rightAnswer(w: Checked & { example?: string }, mode: Mode, answer: string) {
   if (isPair(mode)) return pairMatches(w, mode, answer);
+  if (mode === "order") return orderMatches(answer, w.example ?? "");
+  if (mode === "speak") return speechMatches(answer, w.word);
   return matchesAnswer(answer, mode === "recognition" ? w.meaning : w.word);
 }
 /**
  * Whether an answer feeds the word's memory. Pair questions do not: missing a word's
  * opposite must never make a remembered word come back sooner.
  */
-export const countsForMemory = (mode: Mode) => !isPair(mode);
+export const countsForMemory = (mode: Mode) => !isPair(mode) && !["speak", "order", "listen"].includes(mode);
 const GAP = /_{3,}/;
 /** The sentence with a gap for the word. A revisit uses a different sentence from the first try. */
 export function gapSentence(w: Taught, other = false) {
@@ -130,6 +145,12 @@ export function gapSentence(w: Taught, other = false) {
 }
 /** One or two lines after an answer: what worked or what to fix, then a usage tip. */
 export function feedbackFor(w: Taught, mode: Mode, correct: boolean, hinted: boolean, shown = "") {
+  if (mode === "speak")
+    return [correct ? "Clear speaking. Nicely done." : `I heard something different. The target is “${w.word}”; listen and try again next time.`];
+  if (mode === "order")
+    return [correct ? "That sentence works." : `Not this order. The sentence is: “${w.example}”.`];
+  if (mode === "dictation")
+    return [correct ? "You heard it and spelled it." : `The word is “${w.word}”. Listen once more.`];
   if (isPair(mode))
     return [
       pairFeedback({ id: "", word: w.word, synonyms: [], antonyms: [] }, mode, correct, shown),
