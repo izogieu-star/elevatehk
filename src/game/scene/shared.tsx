@@ -29,10 +29,28 @@ function normalize(object: THREE.Object3D, height: number) {
   return object;
 }
 export type ClipName = "idle" | "walk" | "jump";
-/** The learner's figure. `clip` is read every frame so callers switch it without re-rendering. */
-export function Climber({ clip, height = 1 }: { clip: RefObject<ClipName>; height?: number }) {
+/**
+ * The learner's figure. `clip` is read every frame so callers switch it without re-rendering.
+ * `castShadow` marks every part of the model as a shadow caster, for scenes with real shadows.
+ */
+export function Climber({
+  clip,
+  height = 1,
+  castShadow = false,
+}: {
+  clip: RefObject<ClipName>;
+  height?: number;
+  castShadow?: boolean;
+}) {
   const { scene, animations } = useGLTF(climberModel.url);
-  const model = useMemo(() => normalize(cloneModel(scene), height), [scene, height]);
+  const model = useMemo(() => {
+    const copy = normalize(cloneModel(scene), height);
+    if (castShadow)
+      copy.traverse((child) => {
+        if (child instanceof THREE.Mesh) child.castShadow = true;
+      });
+    return copy;
+  }, [scene, height, castShadow]);
   const group = useRef<THREE.Group>(null);
   const { actions, names } = useAnimations(animations, group);
   const playing = useRef("");
@@ -164,12 +182,51 @@ export function useDisposable<T extends { dispose: () => void }>(make: () => T) 
   useEffect(() => () => value.dispose(), [value]);
   return value;
 }
-export function SkyLights({ near = 16, far = 46 }: { near?: number; far?: number }) {
+export function SkyLights({
+  near = 16,
+  far = 46,
+  shadows = false,
+  focus,
+}: {
+  near?: number;
+  far?: number;
+  /** Real shadows for the staircase; other scenes keep their flat, cheap look. */
+  shadows?: boolean;
+  /** When set, the shadow-casting sun tracks this point, so its small shadow map stays crisp. */
+  focus?: RefObject<THREE.Vector3 | null>;
+}) {
+  const sun = useRef<THREE.DirectionalLight>(null);
+  useFrame(() => {
+    const target = focus?.current;
+    if (shadows && target && sun.current) {
+      sun.current.position.set(target.x + 4, target.y + 12, target.z + 5);
+      sun.current.target.position.copy(target);
+      sun.current.target.updateMatrixWorld();
+    }
+  });
   return (
     <>
       <fog attach="fog" args={[SKY.fog, near, far]} />
       <hemisphereLight args={[SKY.light, SKY.ground, 1.1]} />
-      <directionalLight position={[4, 12, 5]} intensity={1.7} color={SKY.sun} />
+      <directionalLight
+        ref={sun}
+        position={[4, 12, 5]}
+        intensity={1.7}
+        color={SKY.sun}
+        castShadow={shadows}
+        {...(shadows
+          ? {
+              "shadow-mapSize": [1024, 1024] as [number, number],
+              "shadow-camera-left": -5,
+              "shadow-camera-right": 5,
+              "shadow-camera-top": 6,
+              "shadow-camera-bottom": -4,
+              "shadow-camera-near": 1,
+              "shadow-camera-far": 40,
+              "shadow-bias": -0.0004,
+            }
+          : {})}
+      />
       <Environment>
         <Lightformer intensity={2} position={[0, 6, 0]} scale={[12, 12, 1]} />
         <Lightformer

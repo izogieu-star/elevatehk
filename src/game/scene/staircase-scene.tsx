@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PATH_LENGTH, SPIRAL, STONE_COUNT, stonePosition } from "@/lib/quest-path";
 import { feedback } from "@/lib/feedback";
-import { STONE } from "./palette";
+import { CLIMB, STONE } from "./palette";
 import {
   Climber,
   Cloud,
@@ -64,6 +64,8 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
   });
   const clip = useRef<ClipName>("idle");
   const figure = useRef<THREE.Group>(null);
+  // The shadow sun keeps its small, crisp map centred on this point.
+  const focus = useRef<THREE.Vector3>(new THREE.Vector3());
   const stoneRefs = useRef<(THREE.Group | null)[]>([]);
   const treadRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const cloudRefs = useRef<(THREE.Group | null)[]>([]);
@@ -155,6 +157,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
       a.y + bob(s.at) + (b.y + bob(bi) - a.y - bob(s.at)) * k + Math.sin(Math.PI * k) * HOP_HEIGHT;
     figure.current.position.set(fx, fy + TOP, fz);
     figure.current.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    focus.current.set(fx, fy, fz);
     // 4. Clouds drift round the stairs at different depths
     cloudRefs.current.forEach((group, i) => {
       const c = clouds[i];
@@ -180,7 +183,25 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
   const summit = (STONE_COUNT + 1.5) * SPIRAL.RISE;
   return (
     <>
-      <SkyLights />
+      <SkyLights shadows focus={focus} />
+      {/* Layered light: a warm rim from behind the sun and a cool fill from the sea side. */}
+      <directionalLight position={[-6, 8, -4]} intensity={0.55} color={CLIMB.rim} />
+      <directionalLight position={[6, 3, 6]} intensity={0.35} color={CLIMB.fill} />
+      {/* Mist bands drift between camera and stairs, thickening with height. */}
+      {Array.from({ length: 4 }, (_, i) => {
+        const y = SPIRAL.RISE * (4 + i * 5);
+        return (
+          <mesh key={`mist-${i}`} position={[0, y, 0]} renderOrder={1}>
+            <sphereGeometry args={[14 + i * 2, 20, 12]} />
+            <meshBasicMaterial
+              color={CLIMB.mist}
+              transparent
+              opacity={0.05 + i * 0.015}
+              depthWrite={false}
+            />
+          </mesh>
+        );
+      })}
       {stones.map((p, i) => (
         <group
           key={i}
@@ -200,7 +221,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
               }
             : {})}
         >
-          <mesh geometry={rocks.list[i % 3]!} scale={[1.3, 0.95, 1.3]}>
+          <mesh geometry={rocks.list[i % 3]!} scale={[1.3, 0.95, 1.3]} receiveShadow>
             <meshStandardMaterial
               color={i > PATH_LENGTH ? STONE.locked : STONE.rock}
               map={grain}
@@ -210,7 +231,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
               opacity={i > PATH_LENGTH ? Math.max(0.25, 1 - (i - PATH_LENGTH) * 0.2) : 1}
             />
           </mesh>
-          <mesh position-y={0.36}>
+          <mesh position-y={0.36} receiveShadow>
             <cylinderGeometry args={[1.08, 1.2, 0.16, 9]} />
             <meshStandardMaterial
               ref={(el) => {
@@ -267,10 +288,10 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
       </mesh>
       <Suspense fallback={null}>
         <group ref={figure}>
-          <Climber clip={clip} height={1.05} />
+          <Climber clip={clip} height={1.05} castShadow />
           <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
             <circleGeometry args={[0.42, 20]} />
-            <meshBasicMaterial color="#22403a" transparent opacity={0.22} depthWrite={false} />
+            <meshBasicMaterial color="#22403a" transparent opacity={0.14} depthWrite={false} />
           </mesh>
         </group>
       </Suspense>
@@ -297,6 +318,7 @@ export default function StaircaseScene(props: Props & { onReady: () => void }) {
       dpr={[1, 1.5]}
       camera={{ fov: 42, near: 0.1, far: 80, position: [10, 3, 0] }}
       gl={{ antialias: true, alpha: true }}
+      shadows
     >
       <World {...world} />
       <ReadySignal onReady={onReady} />

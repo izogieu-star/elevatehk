@@ -13,6 +13,12 @@ export const STONE = {
   current: "#3f8f7f",
   moss: "#86a892",
 } as const;
+/** Staircase-only lighting layers: warm rim from the west, cool sea fill and mist bands. */
+export const CLIMB = {
+  rim: "#ffe4ad",
+  fill: "#9cc8c0",
+  mist: "#f2f9fd",
+} as const;
 export const GEMS = ["#3f9c8a", "#ef9f7c", "#9d8fe0"] as const;
 export const BIRD = {
   body: "#f6ecd9",
