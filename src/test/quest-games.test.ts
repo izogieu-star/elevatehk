@@ -150,12 +150,35 @@ describe("word games and the word memory", () => {
   });
 });
 describe("word game questions", () => {
-  it("offers three different words with the matching one marked as the answer", () => {
+  it("offers three or four different words with the matching one marked as the answer", () => {
     const rng = mulberry32(7);
     for (let i = 0; i < 50; i++) {
       const q = makeQuestion(words, rng);
-      expect(new Set(q.options).size).toBe(3);
+      expect(new Set(q.options).size).toBe(q.options.length);
+      expect(q.options.length).toBeGreaterThanOrEqual(3);
       expect(q.prompt).toBe(`meaning of ${q.options[q.answer]}`);
+    }
+  });
+  it("draws wrong options from the whole bank, varying between rounds", () => {
+    const rng = mulberry32(11);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const q = makeQuestion(words, rng);
+      for (const [n, word] of q.options.entries()) {
+        if (n !== q.answer) {
+          seen.add(word);
+          expect(words.some((w) => w.word === word)).toBe(true);
+        }
+      }
+    }
+    // A bank of five yields far more than three possible distractors over 40 rounds.
+    expect(seen.size).toBeGreaterThanOrEqual(4);
+  });
+  it("never asks for the avoided word as the answer", () => {
+    const rng = mulberry32(13);
+    for (let i = 0; i < 20; i++) {
+      const q = makeQuestion(words, rng, "privacy");
+      expect(q.options[q.answer]).not.toBe("privacy");
     }
   });
 });

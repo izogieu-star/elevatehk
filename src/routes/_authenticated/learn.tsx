@@ -54,6 +54,8 @@ import {
   type PairKind,
 } from "@/lib/wordPairs";
 import type { Account } from "@/lib/quest-queries";
+import { pickDistractors } from "@/lib/distractors";
+import { mulberry32 } from "@/game/sim/questions";
 export const Route = createFileRoute("/_authenticated/learn")({
   validateSearch: z.object({ step: z.number().optional(), review: z.boolean().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -557,8 +559,12 @@ function WordPractice({
   }
   const guide = guideFor(item.pair ?? mode);
   const moment = feedback === null ? "start" : feedback ? "right" : "wrong";
-  const others = pool.filter((x) => x.id !== w.id);
-  const choices = [w, ...[0, 1].flatMap((n) => others[(at * 2 + n) % others.length] ?? [])]
+  const rng = useMemo(() => mulberry32(at * 7919 + w.id.length * 131 + 17), [at, w.id]);
+  const distractors = useMemo(
+    () => pickDistractors(w, pool, rng, 2),
+    [w, pool, rng],
+  );
+  const choices = [w, ...distractors]
     .filter((c, i, list) => list.indexOf(c) === i)
     .sort((a, b) => a.meaning.localeCompare(b.meaning));
   const blank = w.example.replace(new RegExp(w.word, "gi"), "_____");
