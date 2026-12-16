@@ -273,10 +273,10 @@ describe("review reminder", () => {
 });
 describe("vocabulary seed", () => {
   const words = SEED_DECKS.flatMap((d) => d.words);
-  it("has three decks of ten distinct words with stable, unique ids", () => {
-    expect(SEED_DECKS.map((d) => d.words.length)).toEqual([10, 10, 10]);
-    expect(new Set(words.map((w) => w.id)).size).toBe(30);
-    expect(new Set(words.map((w) => w.word)).size).toBe(30);
+  it("has three decks of ten-to-twelve distinct words with stable, unique ids", () => {
+    expect(SEED_DECKS.map((d) => d.words.length)).toEqual([12, 12, 12]);
+    expect(new Set(words.map((w) => w.id)).size).toBe(36);
+    expect(new Set(words.map((w) => w.word)).size).toBe(36);
     expect(new Set(SEED_EXTRAS.map((w) => w.id)).size).toBe(SEED_EXTRAS.length);
   });
   it("gives every word a full entry in its intended sense", () => {

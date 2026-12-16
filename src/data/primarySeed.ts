@@ -137,4 +137,10 @@ export const SOUNDS: Record<string, Sound> = {
   "sc-empathy": ["ˈempəθi", "EM-puh-thee"],
   "sc-integrity": ["ɪnˈteɡrəti", "in-TEG-ruh-tee"],
   "sc-advocate": ["ˈædvəkeɪt", "AD-vuh-kayt"],
+  "sc-mentor": ["ˈmentɔː", "MEN-taw"],
+  "sc-participate": ["pɑːˈtɪsɪpeɪt", "par-TIS-i-payt"],
+  "et-refund": ["ˈriːfʌnd", "REE-fund"],
+  "et-discount": ["ˈdɪskaʊnt", "DIS-kownt"],
+  "eo-persuade": ["pəˈsweɪd", "puh-SWAYD"],
+  "eo-evaluate": ["ɪˈvæljueɪt", "i-VAL-yoo-ayt"],
 };

@@ -115,7 +115,7 @@ describe("staircase path", () => {
     expect(found.filter((w) => w.word_set_id === second.id)).toHaveLength(6);
     expect(found).toHaveLength(9);
     expect(found.map((w) => w.position).slice(0, 3)).toEqual([1, 2, 3]);
-    expect(stepWords(4, bank, second).map((w) => w.position)).toEqual([7, 8]);
+    expect(stepWords(4, bank, second).map((w) => w.position)).toEqual([7, 8, 9]);
   });
   it("keeps writing off the staircase, so it is never needed to climb", () => {
     for (const c of CHAPTERS)

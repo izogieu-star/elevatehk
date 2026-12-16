@@ -133,8 +133,8 @@ export const CHAPTERS: readonly Chapter[] = [
     title: "School and community",
     topic: "School life",
     blurb: "Words for clubs, teamwork and the neighbourhood around you.",
-    size: 10,
-    steps: stones("sc", [3, 6, 8, 10], 5),
+    size: 12,
+    steps: stones("sc", [3, 6, 9, 12], 6),
   },
   {
     id: "everyday-transactions",
@@ -142,8 +142,8 @@ export const CHAPTERS: readonly Chapter[] = [
     title: "Everyday transactions",
     topic: "Shopping and money",
     blurb: "Words for paying, returning and asking at the counter.",
-    size: 10,
-    steps: stones("et", [3, 6, 8, 10], 5),
+    size: 12,
+    steps: stones("et", [3, 6, 9, 12], 6),
   },
   {
     id: "expressing-opinions",
@@ -151,8 +151,8 @@ export const CHAPTERS: readonly Chapter[] = [
     title: "Expressing opinions",
     topic: "Discussion",
     blurb: "Words for saying what you think, and why.",
-    size: 10,
-    steps: stones("eo", [3, 6, 8, 10], 5),
+    size: 12,
+    steps: stones("eo", [3, 6, 9, 12], 6),
   },
   {
     id: "p-my-day",
