@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { gameTitle } from "@/game/registry";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Trophy, BookOpen, Flame, Sparkles, PenLine, Lock, ChevronDown } from "lucide-react";
-import { accountOptions, statsOf } from "@/lib/quest-queries";
+import { Flame, Sparkles, BookOpen, Lock, ChevronDown } from "lucide-react";
+import { accountOptions, statsOf, type Account } from "@/lib/quest-queries";
+import { badgesOf } from "@/lib/badges";
 import { Shell, SectionTitle } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
 export const Route = createFileRoute("/_authenticated/progress")({
@@ -12,29 +13,7 @@ export const Route = createFileRoute("/_authenticated/progress")({
 function Progress() {
   const { data: account } = useSuspenseQuery(accountOptions());
   const stats = statsOf(account);
-  const badges = [
-    {
-      name: "Word explorer",
-      description: "Get 12 words right",
-      earned: stats.learnedWords >= 12,
-      progress: `${Math.min(stats.learnedWords, 12)} of 12 words`,
-      icon: BookOpen,
-    },
-    {
-      name: "Finding your voice",
-      description: "Finish one writing feedback round",
-      earned: account.attempts.some((a) => a.status === "complete"),
-      progress: account.attempts.some((a) => a.status === "complete") ? "Complete" : "Not yet",
-      icon: PenLine,
-    },
-    {
-      name: "Showing up",
-      description: "Finish 3 learning activities this week",
-      earned: stats.weeklyActivities >= 3,
-      progress: `${Math.min(stats.weeklyActivities, 3)} of 3 this week`,
-      icon: Trophy,
-    },
-  ];
+  const badges = badgesOf(account);
   return (
     <Shell active="Progress" signedIn xp={stats.xp} streak={stats.streak}>
       <SectionTitle
@@ -61,10 +40,12 @@ function Progress() {
       </div>
       <div className="panel" style={{ marginTop: 24 }}>
         <h2>A few wins to collect.</h2>
-        <p style={{ marginTop: 10 }}>Badges are earned from your saved learning activities.</p>
+        <p style={{ marginTop: 10 }}>
+          Badges are earned from your saved learning activities — {badges.filter((b) => b.earned).length} of {badges.length} collected so far.
+        </p>
         <div className="badge-row">
-          {badges.map(({ name, description, earned, progress, icon: Icon }) => (
-            <div key={name} className={`badge ${earned ? "earned" : "locked"}`}>
+          {badges.map(({ id, name, description, earned, progress, icon: Icon }) => (
+            <div key={id} className={`badge ${earned ? "earned" : "locked"}`}>
               <span className="badge-art" aria-hidden="true">
                 {earned ? <Icon size={34} /> : <Lock size={22} />}
               </span>
