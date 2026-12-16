@@ -217,6 +217,33 @@ export const CHAPTERS: readonly Chapter[] = [
     size: 10,
     steps: stones("pf", [3, 6, 8, 10], 5),
   },
+  {
+    id: "p-food",
+    track: "primary",
+    title: "Food and festivals",
+    topic: "Food",
+    blurb: "Words for cha chaan tengs, dim sum and festivals.",
+    size: 10,
+    steps: stones("pfd", [3, 6, 8, 10], 5),
+  },
+  {
+    id: "p-hongkong",
+    track: "primary",
+    title: "Around Hong Kong",
+    topic: "Places",
+    blurb: "Words for the places and transport of our city.",
+    size: 10,
+    steps: stones("phk", [3, 6, 8, 10], 5),
+  },
+  {
+    id: "p-weather",
+    track: "primary",
+    title: "Weather and seasons",
+    topic: "Weather",
+    blurb: "Words for sunshine, typhoons and the turning year.",
+    size: 10,
+    steps: stones("pwe", [3, 6, 8, 10], 5),
+  },
 ];
 /** A track's chapters, in order. A learner only ever sees the chapters of their own track. */
 export function chaptersOf(track: Track): Chapter[] {

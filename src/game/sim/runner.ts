@@ -14,6 +14,8 @@ export const RUNNER = {
   MAX_STREAK_BONUS: 5,
   MAX_SCORE: 1000,
 } as const;
+/** Easier settings for Primary learners: a slower run with wider spacing. */
+export const RUNNER_GENTLE = { DURATION: 75, BASE_SPEED: 7, MAX_SPEED: 10, GATE_GAP: 58 } as const;
 export type Gate = Question & { z: number; picked: number | null };
 export type RunnerEvent = "gem" | "miss" | "over";
 export type RunnerState = {
@@ -29,27 +31,31 @@ export type RunnerState = {
   /** Every question answered this round, for the word memory. */
   log: Asked[];
   gates: Gate[];
+  /** Primary pool: slower, longer and with wider gate spacing. */
+  gentle: boolean;
   over: boolean;
 };
 function addGate(s: RunnerState, words: readonly QuizWord[], rng: Rng) {
   const last = s.gates[s.gates.length - 1];
-  const z = last ? last.z + RUNNER.GATE_GAP : s.z + RUNNER.FIRST_GATE;
+  const gap = s.gentle ? RUNNER_GENTLE.GATE_GAP : RUNNER.GATE_GAP;
+  const z = last ? last.z + gap : s.z + RUNNER.FIRST_GATE;
   const avoid = last ? last.options[last.answer] : undefined;
   s.gates.push({ ...makeQuestion(words, rng, avoid), z, picked: null });
 }
-export function createRunner(words: readonly QuizWord[], rng: Rng): RunnerState {
+export function createRunner(words: readonly QuizWord[], rng: Rng, gentle = false): RunnerState {
   const s: RunnerState = {
-    left: RUNNER.DURATION,
+    left: gentle ? RUNNER_GENTLE.DURATION : RUNNER.DURATION,
     z: 0,
     lane: 1,
     x: 1,
-    speed: RUNNER.BASE_SPEED,
+    speed: gentle ? RUNNER_GENTLE.BASE_SPEED : RUNNER.BASE_SPEED,
     score: 0,
     streak: 0,
     correct: 0,
     answered: 0,
     log: [],
     gates: [],
+    gentle,
     over: false,
   };
   while (s.gates.length < 3) addGate(s, words, rng);
@@ -66,7 +72,8 @@ export function stepRunner(s: RunnerState, dt: number, words: readonly QuizWord[
   const events: RunnerEvent[] = [];
   if (s.over) return events;
   s.left = Math.max(0, s.left - dt);
-  s.speed = Math.min(RUNNER.MAX_SPEED, RUNNER.BASE_SPEED + s.streak * RUNNER.SPEED_PER_STREAK);
+  const top = s.gentle ? RUNNER_GENTLE.MAX_SPEED : RUNNER.MAX_SPEED;
+  s.speed = Math.min(top, (s.gentle ? RUNNER_GENTLE.BASE_SPEED : RUNNER.BASE_SPEED) + s.streak * RUNNER.SPEED_PER_STREAK);
   s.z += s.speed * dt;
   s.x += (s.lane - s.x) * (1 - Math.exp(-RUNNER.LANE_RATE * dt));
   for (const gate of s.gates) {

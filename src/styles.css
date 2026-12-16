@@ -4976,6 +4976,20 @@ html[data-track="primary"] .chapter-chip.active {
 html[data-track="primary"] .track-pill > span {
   background: var(--peach-strong);
 }
+/* Primary games: bigger tiles and story lines for smaller hands. */
+html[data-track="primary"] .game-options button {
+  min-height: 76px;
+  font-size: 17px;
+  border-width: 2px;
+}
+html[data-track="primary"] .game-story {
+  font-size: 17px;
+  line-height: 1.5;
+}
+html[data-track="primary"] .game-pad button {
+  width: 64px;
+  height: 64px;
+}
 /* Sound quizzes and stories (Primary). */
 .sound-sets,
 .story-shelf {

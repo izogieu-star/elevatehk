@@ -26,7 +26,14 @@ import {
 import { spoken } from "@/lib/feedback";
 describe("Primary track", () => {
   it("keeps each track's chapters apart", () => {
-    expect(chaptersOf("primary").map((c) => c.id)).toEqual(["p-my-day", "p-animals", "p-feelings"]);
+    expect(chaptersOf("primary").map((c) => c.id)).toEqual([
+      "p-my-day",
+      "p-animals",
+      "p-feelings",
+      "p-food",
+      "p-hongkong",
+      "p-weather",
+    ]);
     expect(chaptersOf("secondary")).toHaveLength(4);
     expect(trackOf(null)).toBe("secondary");
     expect(trackOf("primary")).toBe("primary");
@@ -64,6 +71,7 @@ describe("Sound guides", () => {
     }
     for (const deck of PRIMARY_DECKS) {
       expect(deck.words).toHaveLength(10);
+      expect(new Set(deck.words.map((w) => w.id)).size, deck.id).toBe(10);
       for (const w of deck.words) {
         expect(w.ipa.length, w.id).toBeGreaterThan(1);
         expect(w.say, w.id).toMatch(/[A-Z]{2,}/);

@@ -10,6 +10,7 @@ import {
   stepMatch,
   tapMatch,
   MATCH,
+  MATCH_GENTLE,
   type MatchWord,
   type Side,
 } from "@/game/sim/match";
@@ -32,17 +33,20 @@ export default function MatchGame({
   step,
   goal,
   after,
+  gentle = false,
 }: {
   words: readonly MatchWord[];
   step?: StepId;
   goal?: number;
   after?: ReactNode;
+  /** Primary pool: fewer tiles and a softer penalty. */
+  gentle?: boolean | undefined;
 }) {
   const target = goal ?? null;
   const m = useMission(
     "match",
     {
-      create: (rng) => createMatch(words, rng, target),
+      create: (rng) => createMatch(words, rng, target, gentle),
       advance: (s, dt, rng) => stepMatch(s, dt, rng),
       result: (s) => ({
         over: s.outcome !== "matching",
@@ -94,7 +98,7 @@ export default function MatchGame({
     tap(1, right);
   }, [sim, tap]);
   useDebugHook(m.step, m.snapshot, solve);
-  const rows = Math.min(MATCH.ROWS, words.length);
+  const rows = Math.min(gentle ? MATCH_GENTLE.ROWS : MATCH.ROWS, words.length);
   useKeys(m.phase === "playing", (code) => {
     const n = KEYS.indexOf(code);
     if (n < 0 || n >= rows * 2) return false;

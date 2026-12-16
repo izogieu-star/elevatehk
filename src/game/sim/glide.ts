@@ -12,6 +12,8 @@ export const GLIDE = {
   MAX_SCORE: 1000,
   BOOST_TIME: 0.9,
 } as const;
+/** Easier settings for Primary learners: a longer flight that sinks more slowly. */
+export const GLIDE_GENTLE = { JOURNEY: 75, SINK: 0.025, SINK_GROWTH: 0.015 } as const;
 export type GlideEvent = "home" | "resting";
 export type GlideState = {
   time: number;
@@ -24,9 +26,11 @@ export type GlideState = {
   log: Asked[];
   boost: number;
   question: Question;
+  /** Primary pool: a longer, gentler flight. */
+  gentle: boolean;
   outcome: "flying" | "home" | "resting";
 };
-export function createGlide(words: readonly QuizWord[], rng: Rng): GlideState {
+export function createGlide(words: readonly QuizWord[], rng: Rng, gentle = false): GlideState {
   return {
     time: 0,
     altitude: GLIDE.START_ALTITUDE,
@@ -37,6 +41,7 @@ export function createGlide(words: readonly QuizWord[], rng: Rng): GlideState {
     log: [],
     boost: 0,
     question: makeQuestion(words, rng),
+    gentle,
     outcome: "flying",
   };
 }
@@ -65,8 +70,10 @@ export function stepGlide(s: GlideState, dt: number) {
   if (s.outcome !== "flying") return events;
   s.time += dt;
   s.boost = Math.max(0, s.boost - dt);
-  s.distance = Math.min(1, s.time / GLIDE.JOURNEY);
-  s.altitude = Math.max(0, s.altitude - (GLIDE.SINK + GLIDE.SINK_GROWTH * s.distance) * dt);
+  const sink = s.gentle ? GLIDE_GENTLE.SINK : GLIDE.SINK;
+  const growth = s.gentle ? GLIDE_GENTLE.SINK_GROWTH : GLIDE.SINK_GROWTH;
+  s.distance = Math.min(1, s.time / (s.gentle ? GLIDE_GENTLE.JOURNEY : GLIDE.JOURNEY));
+  s.altitude = Math.max(0, s.altitude - (sink + growth * s.distance) * dt);
   if (s.distance >= 1) {
     s.outcome = "home";
     s.score = Math.min(GLIDE.MAX_SCORE, s.score + GLIDE.HOME_BONUS);

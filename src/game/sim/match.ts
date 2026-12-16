@@ -16,6 +16,8 @@ export const MATCH = {
   MAX_SCORE: 1000,
   MIN_WORDS: 4,
 } as const;
+/** Easier settings for Primary learners: fewer tiles and a softer time penalty. */
+export const MATCH_GENTLE = { ROWS: 3, PENALTY: 1 } as const;
 export type MatchWord = { id: string; word: string; meaning: string };
 export type Tile = { word: number; state: "idle" | "clearing" | "miss"; t: number; age: number };
 export type Side = 0 | 1;
@@ -33,6 +35,8 @@ export type MatchState = {
   tally: { hits: number; misses: number }[];
   /** Pairs to clear for a staircase step; null in the games hall, where the clock decides. */
   goal: number | null;
+  /** Primary pool: fewer tiles and a softer time penalty. */
+  gentle: boolean;
   score: number;
   outcome: "matching" | "cleared" | "time";
 };
@@ -44,9 +48,10 @@ export function createMatch(
   words: readonly MatchWord[],
   rng: Rng,
   goal: number | null = null,
+  gentle = false,
 ): MatchState {
   if (words.length < MATCH.MIN_WORDS) throw new Error("At least four words are needed.");
-  const rows = Math.min(MATCH.ROWS, words.length);
+  const rows = Math.min(gentle ? MATCH_GENTLE.ROWS : MATCH.ROWS, words.length);
   const first = shuffle(
     rng,
     words.map((_, i) => i),
@@ -62,6 +67,7 @@ export function createMatch(
     misses: 0,
     tally: words.map(() => ({ hits: 0, misses: 0 })),
     goal,
+    gentle,
     score: 0,
     outcome: "matching",
   };
@@ -98,7 +104,7 @@ export function tapMatch(
   s.combo = 0;
   s.misses++;
   if (count) count.misses++;
-  s.left = Math.max(0, s.left - MATCH.PENALTY);
+  s.left = Math.max(0, s.left - (s.gentle ? MATCH_GENTLE.PENALTY : MATCH.PENALTY));
   return "miss";
 }
 /** The next word to bring in: one not on the board, favouring the least practised. */

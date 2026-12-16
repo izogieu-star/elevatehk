@@ -18,6 +18,7 @@ import {
   stepMatch,
   tapMatch,
   MATCH,
+  MATCH_GENTLE,
   type MatchState,
 } from "@/game/sim/match";
 import { GAMES, MISSION_GAMES, OPEN_GAMES } from "@/game/registry";
@@ -304,6 +305,27 @@ describe("Word Match", () => {
     const s = createMatch(words, rng);
     for (let i = 0; i < 60 * 61; i++) stepMatch(s, DT, rng);
     expect(s.outcome).toBe("time");
+  });
+  it("plays gentler for Primary: fewer tiles and a softer penalty", () => {
+    const rng = mulberry32(1);
+    const s = createMatch(words, rng, null, true);
+    expect(s.gentle).toBe(true);
+    expect(s.columns[0]).toHaveLength(MATCH_GENTLE.ROWS);
+    expect(s.columns[0].length).toBeLessThan(MATCH.ROWS);
+    const p = pair(s);
+    tapMatch(s, 0, p.left);
+    tapMatch(s, 1, p.right);
+    for (let i = 0; i < 60; i++) stepMatch(s, DT, rng);
+    const q = pair(s);
+    const left = s.left;
+    tapMatch(s, 0, q.left);
+    tapMatch(s, 1, s.columns[1].findIndex((t) => t?.word !== q.word));
+    expect(s.left).toBe(left - MATCH_GENTLE.PENALTY);
+  });
+  it("keeps the standard board when gentle is not set", () => {
+    const s = createMatch(words, mulberry32(1));
+    expect(s.gentle).toBe(false);
+    expect(s.columns[0]).toHaveLength(MATCH.ROWS);
   });
 });
 describe("games hall", () => {

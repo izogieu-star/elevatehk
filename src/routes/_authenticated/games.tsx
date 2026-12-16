@@ -74,6 +74,7 @@ function Games() {
   const { game } = Route.useSearch();
   // Word games only use words the learner has already uncovered on the staircase.
   const words = foundWords(content.words, account.steps, trackOf(account.profile.track));
+  const primary = trackOf(account.profile.track) === "primary";
   const wordsReady = words.length >= MATCH.MIN_WORDS;
   const chosen = OPEN_GAMES.find((g) => g.id === game);
   const selected: GameId | null =
@@ -87,11 +88,11 @@ function Games() {
             All games
           </Link>
           {selected === "runner" ? (
-            <RunnerGame words={words} />
+            <RunnerGame words={words} gentle={primary} />
           ) : selected === "glide" ? (
-            <GlideGame words={words} />
+            <GlideGame words={words} gentle={primary} />
           ) : selected === "match" ? (
-            <MatchGame words={words} />
+            <MatchGame words={words} gentle={primary} />
           ) : selected === "rain" ? (
             <RainGame />
           ) : selected === "tram" ? (
@@ -157,7 +158,7 @@ function Games() {
     </Shell>
   );
 }
-function RunnerGame({ words }: { words: Word[] }) {
+function RunnerGame({ words, gentle }: { words: Word[]; gentle: boolean }) {
   const [phase, setPhase] = useState<"intro" | "playing" | "ended">("intro");
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
@@ -217,7 +218,7 @@ function RunnerGame({ words }: { words: Word[] }) {
   useDebugHook(step, snapshot);
   function start() {
     rng.current = mulberry32(Date.now());
-    sim.current = createRunner(words, rng.current);
+    sim.current = createRunner(words, rng.current, gentle);
     key.current = save.begin();
     miss.current = "";
     pausedRef.current = false;
@@ -336,7 +337,7 @@ function RunnerGame({ words }: { words: Word[] }) {
     </div>
   );
 }
-function GlideGame({ words }: { words: Word[] }) {
+function GlideGame({ words, gentle }: { words: Word[]; gentle: boolean }) {
   const [phase, setPhase] = useState<"intro" | "playing" | "ended">("intro");
   const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
@@ -393,7 +394,7 @@ function GlideGame({ words }: { words: Word[] }) {
   useDebugHook(step, snapshot);
   function start() {
     rng.current = mulberry32(Date.now());
-    sim.current = createGlide(words, rng.current);
+    sim.current = createGlide(words, rng.current, gentle);
     key.current = save.begin();
     last.current = "";
     pausedRef.current = false;
