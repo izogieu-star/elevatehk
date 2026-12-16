@@ -27,6 +27,9 @@ import {
   findStep,
   foundWords,
   stepWords,
+  unitOf,
+  unitComplete,
+  unitsOf,
   CHAPTERS,
   STEP_IDS,
   chapterFor,
@@ -109,7 +112,26 @@ async function finishStep(db: Db, userId: string, step: StepId) {
     p_minutes: 3,
   });
   if (e) throw new Error("Reward could not save.");
-  return { first, xp: xp ?? 0 };
+  // A stone that completes a unit crowns it once: the unique key keeps retries from repeating it.
+  let crowned: string | null = null;
+  const place = findStep(step);
+  const done = await stonesDone(db, userId);
+  if (place) {
+    const unit = unitOf(place.chapter, place.index);
+    if (unitComplete(unit, done, place.chapter)) {
+      const { data: bonus, error: be } = await db.rpc("award_learning", {
+        p_user: userId,
+        p_kind: "vocabulary",
+        p_key: unit.id,
+        p_minutes: 1,
+      });
+      if (!be && (bonus ?? 0) > 0) {
+        crowned = unit.title;
+        return { first, xp: (xp ?? 0) + (bonus ?? 0), crowned };
+      }
+    }
+  }
+  return { first, xp: xp ?? 0, crowned };
 }
 /**
  * Records a finished sound set or story: first-time XP once ever, review XP on a later day's
@@ -786,7 +808,7 @@ export const saveGame = createServerFn({ method: "POST" })
         throw new Error("Climb the stones below this one first.");
       if (!data.won || data.score < goal * 10) return { xp: 0, best, missions, climbed: false };
       const done = await finishStep(db, context.userId, data.step);
-      return { xp: done.xp, best, missions, climbed: true };
+      return { xp: done.xp, best, missions, climbed: true, crowned: done.crowned };
     }
     // A mission game counts toward the daily goal and streak once something was got right.
     const mission = isMission(data.game);

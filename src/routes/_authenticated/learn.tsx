@@ -71,7 +71,7 @@ export const Route = createFileRoute("/_authenticated/learn")({
 type Answer = { wordId: string; answer: string; pair?: PairKind };
 /** One question of a round: a word, asked the round's usual way or as a pair question. */
 type Ask = { w: Word; pair: PairKind | null };
-type Saved = { correct: number; total: number; xp: number; first?: boolean };
+type Saved = { correct: number; total: number; xp: number; first?: boolean; crowned?: string | null };
 function Learn() {
   const { data: content } = useSuspenseQuery(contentOptions());
   const { data: account } = useSuspenseQuery(accountOptions());
@@ -519,6 +519,7 @@ function WordPractice({
       grand ? "section" : save.data?.first === false ? "replay" : "stone",
       section,
     );
+    const unitName = save.data?.crowned;
     return (
       <div className="word-stage panel round-done">
         <Celebration burst={burst} />
@@ -530,12 +531,17 @@ function WordPractice({
             compact
           />
         )}
-        <AngelCheer title={cheer.title} line={cheer.line} grand={grand} />
+        <AngelCheer
+          title={unitName ? `Unit crowned: ${unitName}!` : cheer.title}
+          line={unitName ? "Every stone in the unit is yours." : cheer.line}
+          grand={grand}
+        />
         {save.isPending ? (
           <p role="status">Saving your progress…</p>
         ) : save.data ? (
           <p className="success-notice">
             {save.data.correct} / {save.data.total} correct · +{save.data.xp} XP saved
+            {unitName ? " · unit bonus included" : ""}
           </p>
         ) : (
           <>

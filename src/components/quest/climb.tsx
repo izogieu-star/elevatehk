@@ -9,6 +9,9 @@ import {
   climbPosition,
   standingStone,
   wordsFound,
+  unitOf,
+  unitComplete,
+  unitsOf,
 } from "@/lib/quest-path";
 import { feedback } from "@/lib/feedback";
 import { Staircase } from "./staircase";
@@ -41,6 +44,8 @@ export function ClimbPanel({ account }: { account: Account }) {
   const step = chapter.steps[selected];
   const replay = selected < position;
   const found = wordsFound(position, chapter);
+  const unit = unitOf(chapter, selected);
+  const unitDone = unitComplete(unit, account.steps, chapter);
   const pick = (index: number) => {
     if (index > top) return;
     feedback("tap");
@@ -61,6 +66,18 @@ export function ClimbPanel({ account }: { account: Account }) {
           <span className="quest-label">
             <Mountain size={14} /> SECTION {section} · {chapter.title.toUpperCase()}
           </span>
+          <p className="unit-trail" aria-label={`Unit ${unitsOf(chapter).indexOf(unit) + 1} of 3: ${unit.title}`}>
+            {unitsOf(chapter).map((u, i) => {
+              const done = unitComplete(u, account.steps, chapter);
+              const here = u.id === unit.id;
+              return (
+                <span key={u.id} className={`unit-node ${done ? "done" : ""} ${here ? "here" : ""}`}>
+                  {done ? <Check size={12} /> : i + 1}
+                  <small>{u.title}</small>
+                </span>
+              );
+            })}
+          </p>
           {atSummit || !step ? (
             <>
               <h2 id="climb-title">You reached the top of Section {section}.</h2>
@@ -76,6 +93,10 @@ export function ClimbPanel({ account }: { account: Account }) {
                 <br />
                 {step.title}
               </h2>
+              <p className="unit-tag">
+                UNIT {unitsOf(chapter).indexOf(unit) + 1}: {unit.title.toUpperCase()}
+                {unitDone ? " · CROWNED" : ""}
+              </p>
               <p>
                 {KIND[step.kind]} · {step.detail}
               </p>

@@ -7,6 +7,10 @@ import {
   findStep,
   foundWords,
   nextStep,
+  nextUnit,
+  unitComplete,
+  unitOf,
+  unitsOf,
   standingStone,
   stepWords,
   wordsFound,
@@ -125,6 +129,44 @@ describe("staircase path", () => {
     expect(standingStone(4, 4)).toBe(4);
     expect(standingStone(0, 4)).toBe(1);
     expect(standingStone(3, 4)).toBe(4);
+  });
+});
+describe("chapter units", () => {
+  const first = CHAPTERS[0]!;
+  const ids = first.steps.map((s) => s.id);
+  it("splits every chapter into three named units of 3-4 stones", () => {
+    const all: string[] = [];
+    for (const c of CHAPTERS) {
+      const list = unitsOf(c);
+      all.push(...list.map((u) => u.id));
+      expect(list).toHaveLength(3);
+      expect(list.flatMap((u) => u.steps)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      for (const u of list) {
+        expect(u.title.length).toBeGreaterThan(2);
+        expect(u.blurb.length).toBeGreaterThan(10);
+        expect(u.steps.length).toBeGreaterThanOrEqual(3);
+        expect(u.steps.length).toBeLessThanOrEqual(4);
+        expect(u.steps.every((i) => unitOf(c, i).id === u.id)).toBe(true);
+      }
+    }
+    expect(new Set(all).size).toBe(3 * CHAPTERS.length);
+  });
+  it("completes a unit only when all of its stones are done, and gates the next on it", () => {
+    const [u1, u2, u3] = unitsOf(first);
+    expect(unitComplete(u1!, [], first)).toBe(false);
+    expect(unitComplete(u1!, ids.slice(0, 3), first)).toBe(false);
+    expect(unitComplete(u1!, ids.slice(0, 4), first)).toBe(true);
+    expect(unitComplete(u3!, ids, first)).toBe(true);
+    expect(nextUnit([], first)?.id).toBe(u1!.id);
+    expect(nextUnit(ids.slice(0, 5), first)?.id).toBe(u2!.id);
+    expect(nextUnit(ids, first)).toBeNull();
+  });
+  it("ends every unit at a checkpoint stone, not a new-words stone", () => {
+    for (const c of CHAPTERS)
+      for (const u of unitsOf(c)) {
+        const last = c.steps[u.steps[u.steps.length - 1]!];
+        expect(last!.kind).not.toBe("meet");
+      }
   });
 });
 describe("word games and the word memory", () => {

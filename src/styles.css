@@ -3083,6 +3083,45 @@ a.climb-step:hover {
   gap: 5px;
   margin-top: 12px;
 }
+/* Unit path inside the staircase panel, scoped so no other screen changes. */
+.climb-copy .unit-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.unit-trail .unit-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  background: var(--card);
+}
+.unit-trail .unit-node small {
+  font-size: 11px;
+  font-weight: 700;
+}
+.unit-trail .unit-node.done {
+  color: var(--gold-ink);
+  border-color: color-mix(in oklch, var(--gold-ink) 40%, var(--border));
+  background: color-mix(in oklch, var(--gold) 22%, var(--card));
+}
+.unit-trail .unit-node.here {
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+.climb-copy .unit-tag {
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gold-ink);
+}
 .word-collection {
   margin-top: 24px;
 }

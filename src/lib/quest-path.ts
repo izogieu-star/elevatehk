@@ -32,6 +32,42 @@ export type Chapter = {
 };
 /** Every chapter has this many stones, so one staircase shape fits them all. */
 export const PATH_LENGTH = 10;
+/** A short run of stones inside a chapter: learn its words, then its checkpoint gates the next unit. */
+export type Unit = { id: string; title: string; blurb: string; /** Stone indexes of this chapter, in order. */ steps: readonly number[] };
+/**
+ * The three units of a chapter, in climbing order. A unit's last stone is its checkpoint:
+ * finishing it completes the unit. Indexes are consecutive slices 0–3, 4–6, 7–9.
+ */
+function units(prefix: string): Unit[] {
+  const names = [
+    ["First steps", "Meet your first words and put them to work."],
+    ["Deeper in", "More words, and everything you have so far."],
+    ["The summit", "The whole chapter, from memory."],
+  ] as const;
+  const ranges = [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]];
+  return ranges.map((steps, u) => ({
+    id: `${prefix}:unit-${u + 1}`,
+    title: names[u]![0],
+    blurb: names[u]![1],
+    steps,
+  }));
+}
+/** The three units of a chapter, each ending at its checkpoint stone. */
+export function unitsOf(chapter: Chapter): Unit[] {
+  return units(chapter.id);
+}
+/** The unit a stone belongs to. */
+export function unitOf(chapter: Chapter, index: number): Unit {
+  return unitsOf(chapter).find((u) => u.steps.includes(index)) ?? unitsOf(chapter)[0]!;
+}
+/** A unit is complete when every one of its stones is done; only then is the next unlocked. */
+export function unitComplete(unit: Unit, done: readonly string[], chapter: Chapter) {
+  return unit.steps.every((i) => done.includes(chapter.steps[i]!.id));
+}
+/** The unit to climb next, or null when every unit is done. */
+export function nextUnit(done: readonly string[], chapter: Chapter): Unit | null {
+  return unitsOf(chapter).find((u) => !unitComplete(u, done, chapter)) ?? null;
+}
 /**
  * The ten stones of a chapter. Words arrive in four small groups ending at `cuts`;
  * `half` splits the chapter in two for the later practice stones.
