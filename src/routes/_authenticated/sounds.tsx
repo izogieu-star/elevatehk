@@ -19,7 +19,7 @@ import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { pageHead } from "@/lib/head";
 import { feedback as play, speak } from "@/lib/feedback";
 import { Celebration } from "@/components/quest/celebrate";
-import { AngelCheer, Guide } from "@/components/quest/guide";
+import { AngelCheer } from "@/components/quest/guide";
 import { InfoTip } from "@/components/quest/info-tip";
 import { SayButton } from "@/components/quest/say";
 export const Route = createFileRoute("/_authenticated/sounds")({
@@ -219,11 +219,6 @@ function SoundQuiz({ id, last }: { id: string; last: boolean }) {
       <div className="step-bar">
         <span style={{ width: `${(at / round.length) * 100}%` }} />
       </div>
-      <Guide
-        id="shaz"
-        mood={!answered ? "start" : right ? "right" : "wrong"}
-        line={!answered ? "Listen closely." : right ? "Lovely blending." : "Hear it once more."}
-      />
       <div className={`word-card ${answered ? (right ? "is-right" : "is-wrong") : ""}`} key={at}>
         <Celebration burst={burst} />
         <span className="tiny-tag">{ASK[q.kind]}</span>

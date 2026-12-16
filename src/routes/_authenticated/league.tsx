@@ -13,7 +13,7 @@ import {
 } from "@/lib/quest-queries";
 import { createGroup, joinGroup, leaveGroup } from "@/lib/quest.functions";
 import { GROUP_LIMITS } from "@/lib/quest-rules";
-import { OPEN_GAMES } from "@/game/registry";
+import { OPEN_GAMES, gamesForTrack } from "@/game/registry";
 import { Shell, SectionTitle, ErrorNotice } from "@/components/quest/shell";
 import { feedback } from "@/lib/feedback";
 import { pageHead } from "@/lib/head";
@@ -46,7 +46,9 @@ function League() {
   const stats = statsOf(account);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const board = BOARDS.find((b) => b.id === search.board) ?? BOARDS[0]!;
+  const available = gamesForTrack(account.profile.track === "primary" ? "primary" : "secondary");
+  const boards = BOARDS.filter((b) => b.id === "xp" || b.id === "climb" || available.some((g) => g.id === b.id));
+  const board = boards.find((b) => b.id === search.board) ?? boards[0]!;
   const group = groups.find((g) => g.id === search.group);
   const table = useQuery(boardOptions(board.id, group?.id));
   return (
@@ -83,7 +85,7 @@ function League() {
       <div className="league-columns">
         <section className="panel league-board" aria-labelledby="board-title">
           <div className="tab-row" role="group" aria-label="Leaderboard">
-            {BOARDS.map((b) => (
+            {boards.map((b) => (
               <button
                 key={b.id}
                 className={`tab-button ${board.id === b.id ? "active" : ""}`}

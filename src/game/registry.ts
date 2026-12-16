@@ -102,7 +102,7 @@ export const GAMES = [
   {
     id: "rhyme",
     title: "Rhyme Balloons",
-    mission: "Match rhymes and first sounds to lift the sky-boat.",
+    mission: "Listen and choose the exact word you hear to pop a balloon.",
     skills: ["Listening", "Phonics"],
     seconds: 75,
     kind: "mission",
@@ -117,6 +117,9 @@ export type GameId = (typeof GAMES)[number]["id"];
 export const SHELVED: readonly GameId[] = ["rain", "tram", "lantern"];
 /** The games a learner can see and play. */
 export const OPEN_GAMES = GAMES.filter((g) => !SHELVED.includes(g.id));
+/** Shared English games remain on both tracks; Primary-only games stay off Secondary. */
+export const gamesForTrack = (track: "primary" | "secondary") =>
+  OPEN_GAMES.filter((g) => g.track !== "primary" || track === "primary");
 export const GAME_IDS = GAMES.map((g) => g.id) as [GameId, ...GameId[]];
 export const MISSION_GAMES: readonly GameId[] = GAMES.filter((g) => g.kind === "mission").map(
   (g) => g.id,

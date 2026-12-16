@@ -27,8 +27,7 @@ import { feedback } from "@/lib/feedback";
 import { mulberry32, practised, type Rng } from "@/game/sim/questions";
 import { createRunner, currentGate, steer, stepRunner, type RunnerState } from "@/game/sim/runner";
 import { answerGlide, createGlide, stepGlide, type GlideState } from "@/game/sim/glide";
-import { OPEN_GAMES, type GameId } from "@/game/registry";
-import { storyOf } from "@/lib/gameStories";
+import { gamesForTrack, type GameId } from "@/game/registry";
 import { Shell, SectionTitle } from "@/components/quest/shell";
 import { Celebration } from "@/components/quest/celebrate";
 import {
@@ -47,7 +46,6 @@ import MendGame from "@/components/quest/games/mend";
 import { foundWords, trackOf } from "@/lib/quest-path";
 import { MATCH } from "@/game/sim/match";
 import { pageHead } from "@/lib/head";
-import { CastPortrait } from "@/components/quest/cast";
 import { BeaconGame, BridgeGame, CargoGame, RhymeGame } from "@/components/quest/games/english-games";
 import { SOUND_SETS, soundOpen } from "@/lib/phonics";
 import type { SoundWord } from "@/game/sim/rhyme";
@@ -89,7 +87,8 @@ function Games() {
   const words = foundWords(content.words, account.steps, trackOf(account.profile.track));
   const primary = trackOf(account.profile.track) === "primary";
   const wordsReady = words.length >= MATCH.MIN_WORDS;
-  const chosen = OPEN_GAMES.find((g) => g.id === game);
+  const availableGames = gamesForTrack(primary ? "primary" : "secondary");
+  const chosen = availableGames.find((g) => g.id === game);
   const selected: GameId | null =
     chosen && (WORD_MISSIONS.includes(chosen.id) ? wordsReady : chosen.kind === "mission" || wordsReady) ? chosen.id : null;
   const taughtSounds = account.finished.filter((k) => k.startsWith("phonics:")).map((k) => k.slice(8));
@@ -138,7 +137,7 @@ function Games() {
             description="Short English challenges for your words and reading. Each one has a job to finish."
           />
           <div className="game-selection">
-            {OPEN_GAMES.map((g) => {
+            {availableGames.map((g) => {
               const Icon = ART[g.id];
               const saved = account.progress.find((p) => p.game === g.id);
               return (
@@ -146,7 +145,6 @@ function Games() {
                   <span className={`game-art ${g.id}`} aria-hidden="true">
                     <Icon size={40} />
                   </span>
-                  <CastPortrait id={storyOf(g.id).hero} compact />
                   <h2>{g.title}</h2>
                   <p>{g.mission}</p>
                   <p className="game-tags">

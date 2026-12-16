@@ -5,5 +5,5 @@
 - Keep Scroll Mender's passages in `src/game/sim/mend-bank.ts` in its bracket notation, with a `GLOSS` entry for every replacement word and no staircase word among them; its screen is a page of text, not a 3D scene, so `mend.tsx` drives `step` with its own animation-frame loop, and levels move per finished scroll in `mend.ts`.
 - Hide a game by adding it to `SHELVED` in `registry.ts`, never by removing it from `GAMES`: screens list `OPEN_GAMES`, while the server keeps accepting every id so saved scores stay valid.
 - Keep Beacon Keeper, Sentence Bridge, Cargo Sort and Rhyme Balloons in their pure `sim` modules and shared `english-games.tsx`/`english-scenes.tsx`; word games receive only unlocked staircase words, and Rhyme Balloons receives only opened phonics sets.
-- In Rhyme Balloons, a rhyme must share the vowel and following sounds (the rime), not just the final consonant; an initial-sound match shares the first authored phoneme.
+- Rhyme Balloons accepts only the exact spoken word from three unique taught-word options; use `gamesForTrack` for game selection and boards so it stays Primary-only.
 - Use `GameModel` for normalized CC0 models, with a named animation and optional material colour; keep model-specific success and failure motion in the scene's frame loop.

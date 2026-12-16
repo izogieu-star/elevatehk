@@ -42,9 +42,9 @@ import { Staircase } from "@/components/quest/staircase";
 import MatchGame from "@/components/quest/games/match";
 import { ReviewSession } from "@/components/quest/review-session";
 import { MemoryStats } from "@/components/quest/memory-stats";
-import { AngelCheer, Guide } from "@/components/quest/guide";
+import { AngelCheer } from "@/components/quest/guide";
 import { InfoTip } from "@/components/quest/info-tip";
-import { angelLine, guideFor, guideLine } from "@/lib/guides";
+import { angelLine } from "@/lib/guides";
 import {
   PAIR_LABEL,
   pairFeedback,
@@ -347,7 +347,6 @@ function MeetWords({ words, onDone }: { words: Word[]; onDone: () => void }) {
   const last = at === words.length - 1;
   return (
     <div className="word-stage meet-stage">
-      <Guide id="shaz" mood="start" line="Listen, read, then continue." />
       <div className="lesson-dots" aria-label={`Word ${at + 1} of ${words.length}`}>
         {words.map((x, i) => (
           <Gem key={x.id} size={20} className={i <= at ? "found" : ""} />
@@ -535,8 +534,6 @@ function WordPractice({
       </div>
     );
   }
-  const guide = guideFor(item.pair ?? kind ?? mode);
-  const moment = feedback === null ? "start" : feedback ? "right" : "wrong";
   const rng = useMemo(() => mulberry32(at * 7919 + w.id.length * 131 + 17), [at, w.id]);
   const distractors = useMemo(
     () => pickDistractors(w, pool, rng, 2),
@@ -554,7 +551,6 @@ function WordPractice({
       <div className="step-bar" role="progressbar" aria-label="Lesson progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
-      <Guide id={guide} mood={moment} line={guideLine(guide, moment, at, streak)} />
       <div
         className={`word-card ${feedback === true ? "is-right" : feedback === false ? "is-wrong" : ""}`}
         key={at}

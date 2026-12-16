@@ -49,3 +49,7 @@ Approved experience upgrade (16 Dec 2026):
 - [x] Stage 4: adaptive 3D quality, coloured and animated models, and clear success/failure movement in existing games.
 - [x] Stage 5: Beacon Keeper, Sentence Bridge, Cargo Sort and Rhyme Balloons, built and reviewed in sequence.
 - [x] Stage 6: both-track rule, browser, semantic-control, outcome and adaptive-performance checks; physical microphone/GPU checks remain for real devices.
+
+Current simplification (16 Dec 2026):
+- [x] Remove named portraits and character references from games and vocabulary.
+- [x] Make Rhyme Balloons a Primary-only exact-word listening quiz and verify both tracks.

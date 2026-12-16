@@ -7,7 +7,7 @@ import { accountOptions, type Word } from "@/lib/quest-queries";
 import { completeSession } from "@/lib/quest.functions";
 import { closeAnswer } from "@/lib/quest-rules";
 import { PAIR_LABEL, pairKinds, pairQuestion } from "@/lib/wordPairs";
-import { angelLine, guideFor, guideLine } from "@/lib/guides";
+import { angelLine } from "@/lib/guides";
 import { memoryOf } from "@/lib/memoryEngine";
 import {
   SESSION,
@@ -26,7 +26,7 @@ import { feedback as play } from "@/lib/feedback";
 import { Celebration } from "./celebrate";
 import { ErrorNotice } from "./shell";
 import { MemoryStats } from "./memory-stats";
-import { AngelCheer, Guide } from "./guide";
+import { AngelCheer } from "./guide";
 import { InfoTip } from "./info-tip";
 import { Pronounce, SaySentence } from "./say";
 import { EXTRA_LABEL, jumbleSentence } from "@/lib/lessonQuestions";
@@ -275,24 +275,11 @@ function Round({ first, words, onAgain }: { first: Item[]; words: Word[]; onAgai
       save.mutate(answers);
     } else setAt(at + 1);
   }
-  const guide = guideFor(mode === "revisit" ? "recognition" : mode);
-  const moment = result
-    ? result.ok
-      ? "right"
-      : pair
-        ? "noted"
-        : "wrong"
-    : retry
-      ? "retry"
-      : hinted
-        ? "hint"
-        : "start";
   return (
     <div className="word-stage review-stage" data-mode={mode} ref={stage}>
       <div className="step-bar" role="progressbar" aria-label="Review progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={at}>
         <span style={{ width: `${(at / queue.length) * 100}%` }} />
       </div>
-      <Guide id={guide} mood={moment} line={guideLine(guide, moment, at, streak)} />
       <div className={`word-card ${result ? (result.ok ? "is-right" : "is-wrong") : ""}`} key={at}>
         <Celebration burst={burst} />
         <span className="tiny-tag">{LABEL[mode]}</span>
