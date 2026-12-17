@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { clone as cloneModel } from "three/examples/jsm/utils/SkeletonUtils.js";
 import climberModel from "@/assets/models/climber.glb.asset.json";
 import cloudModel from "@/assets/models/cloud.glb.asset.json";
-import { INK, SKY } from "./palette";
+import { FIGURE, INK, SKY } from "./palette";
 
 useGLTF.preload(climberModel.url);
 useGLTF.preload(cloudModel.url);
@@ -38,13 +38,54 @@ function normalize(object: THREE.Object3D, height: number) {
   object.position.y -= box.min.y;
   return object;
 }
+/**
+ * Gives the learner figure a human head in place of its antenna. The head hangs from the
+ * antenna's joint, so it nods and turns with the model's own animations.
+ */
+const HEAD_SCALE = 1.18;
+function addHead(model: THREE.Object3D) {
+  const joint = model.getObjectByName("antenna");
+  if (!(joint instanceof THREE.Mesh)) return model;
+  joint.geometry = new THREE.BufferGeometry();
+  const mat = (color: string, roughness = 0.75) => new THREE.MeshStandardMaterial({ color, roughness });
+  const skin = mat(FIGURE.skin);
+  const hair = mat(FIGURE.hair, 0.9);
+  const eye = mat(FIGURE.eye, 0.4);
+  const part = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    joint.add(mesh);
+    return mesh;
+  };
+  part(new THREE.CylinderGeometry(0.09, 0.11, 0.1, 12), skin, 0, 0.03, 0);
+  part(new THREE.SphereGeometry(0.25, 24, 18), skin, 0, 0.3, 0).scale.set(1, 1.04, 0.96);
+  // Hair: a cap over the top and back, with a short fringe.
+  const cap = part(new THREE.SphereGeometry(0.265, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 0.32, -0.02);
+  cap.rotation.x = -0.35;
+  part(new THREE.SphereGeometry(0.1, 12, 10), hair, 0.07, 0.5, 0.15).scale.set(1.6, 0.6, 0.9);
+  for (const side of [-1, 1]) {
+    part(new THREE.SphereGeometry(0.035, 12, 10), eye, side * 0.09, 0.32, 0.225);
+    part(new THREE.SphereGeometry(0.05, 10, 8), skin, side * 0.25, 0.29, 0).scale.set(0.5, 1, 0.8);
+    part(new THREE.SphereGeometry(0.04, 10, 8), mat(FIGURE.cheek), side * 0.15, 0.23, 0.19).scale.set(1, 0.6, 0.4);
+  }
+  part(new THREE.SphereGeometry(0.03, 10, 8), skin, 0, 0.27, 0.25);
+  const smile = part(new THREE.TorusGeometry(0.055, 0.012, 6, 14, Math.PI), eye, 0, 0.21, 0.225);
+  smile.rotation.z = Math.PI;
+  // A touch larger than life, so the head reads clearly on the small figure.
+  for (const child of joint.children) {
+    child.position.multiplyScalar(HEAD_SCALE);
+    child.scale.multiplyScalar(HEAD_SCALE);
+  }
+  return model;
+}
 export type ClipName = "idle" | "walk" | "jump";
 /** A normalised CC0 model. Its own first animation plays when one is supplied. */
 export function GameModel({ url, height = 1, animate = false, animation, color }: { url: string; height?: number; animate?: boolean; animation?: string; color?: string }) {
   const { scene, animations } = useGLTF(url);
   const group = useRef<THREE.Group>(null);
   const model = useMemo(() => {
-    const copy = normalize(cloneModel(scene), height);
+    const raw = cloneModel(scene);
+    const copy = normalize(url === climberModel.url ? addHead(raw) : raw, height);
     if (color) copy.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const source = (Array.isArray(child.material) ? child.material[0] : child.material) as THREE.MeshStandardMaterial;
@@ -80,7 +121,7 @@ export function Climber({
 }) {
   const { scene, animations } = useGLTF(climberModel.url);
   const model = useMemo(() => {
-    const copy = normalize(cloneModel(scene), height);
+    const copy = normalize(addHead(cloneModel(scene)), height);
     if (castShadow)
       copy.traverse((child) => {
         if (child instanceof THREE.Mesh) child.castShadow = true;

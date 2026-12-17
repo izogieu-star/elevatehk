@@ -28,8 +28,14 @@ export function mulberry32(seed: number): Rng {
  * A meaning with words to choose from; `avoid` keeps the same word from repeating.
  * Wrong options come from the whole bank — as many distinct words as it can supply,
  * at least three when the bank allows — so the same set never recycles every round.
+ * `choices` caps the options shown, for games with fewer places to put them.
  */
-export function makeQuestion(bank: readonly QuizWord[], rng: Rng, avoid?: string): Question {
+export function makeQuestion(
+  bank: readonly QuizWord[],
+  rng: Rng,
+  avoid?: string,
+  choices = 4,
+): Question {
   if (bank.length < 2) throw new Error("At least two words are needed.");
   const withIds: readonly (QuizWord & DistractorWord)[] = bank.map((w, i) => ({
     ...w,
@@ -39,7 +45,7 @@ export function makeQuestion(bank: readonly QuizWord[], rng: Rng, avoid?: string
   const pick = (from: readonly (typeof withIds)[number][]) =>
     from[Math.floor(rng() * from.length)] ?? from[0]!;
   const target = pick(pool);
-  const want = Math.min(3, Math.max(2, bank.length - 1));
+  const want = Math.min(choices - 1, Math.max(2, bank.length - 1));
   const chosen = [target, ...pickDistractors(target, withIds, rng, want)];
   const options = chosen.map((w) => w.word);
   for (let i = options.length - 1; i > 0; i--) {

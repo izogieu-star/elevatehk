@@ -55,6 +55,8 @@ import {
 } from "./phonics";
 import type { SupabaseClient } from "@supabase/supabase-js";
 type Db = SupabaseClient<Database>;
+/** The word bank is read whole; this is the most one response may carry, and the bank stays well under it. */
+const WORD_LIMIT = 1000;
 /** The stones the learner has finished, read with the privileged client after the caller is verified. */
 async function stonesDone(db: Db, userId: string) {
   const { data, error } = await db.from("path_progress").select("step_id").eq("user_id", userId);
@@ -66,7 +68,7 @@ async function climbed(db: Db, userId: string, chapter: Chapter) {
 }
 /** Every word, in the order it is uncovered. The whole bank is small; the limit keeps it bounded. */
 async function allWords(db: Db) {
-  const { data, error } = await db.from("words").select("*").order("position").limit(400);
+  const { data, error } = await db.from("words").select("*").order("position").order("id").limit(WORD_LIMIT);
   if (error) throw new Error("Lesson unavailable.");
   return data;
 }
@@ -198,7 +200,7 @@ export const getStories = createServerFn({ method: "GET" }).handler(async () => 
 export const getContent = createServerFn({ method: "GET" }).handler(async () => {
   const db = publicDb();
   const [words, task] = await Promise.all([
-    db.from("words").select("*").order("position").limit(400),
+    db.from("words").select("*").order("position").order("id").limit(WORD_LIMIT),
     db.from("writing_tasks").select("*").eq("id", "tech-email").single(),
   ]);
   if (words.error || task.error) throw new Error("The lessons could not load. Please try again.");

@@ -40,7 +40,8 @@ function addGate(s: RunnerState, words: readonly QuizWord[], rng: Rng) {
   const gap = s.gentle ? RUNNER_GENTLE.GATE_GAP : RUNNER.GATE_GAP;
   const z = last ? last.z + gap : s.z + RUNNER.FIRST_GATE;
   const avoid = last ? last.options[last.answer] : undefined;
-  s.gates.push({ ...makeQuestion(words, rng, avoid), z, picked: null });
+  // One word per lane: a fourth word would have no gem to stand on.
+  s.gates.push({ ...makeQuestion(words, rng, avoid, RUNNER.LANES), z, picked: null });
 }
 export function createRunner(words: readonly QuizWord[], rng: Rng, gentle = false): RunnerState {
   const s: RunnerState = {

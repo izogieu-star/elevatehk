@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAPTERS,
+  UNIT_COUNT,
   PATH_LENGTH,
   chapterFor,
   chaptersOf,
@@ -34,7 +35,7 @@ describe("Primary track", () => {
       "p-hongkong",
       "p-weather",
     ]);
-    expect(chaptersOf("secondary")).toHaveLength(4);
+    expect(chaptersOf("secondary")).toHaveLength(4 + 2 * UNIT_COUNT);
     expect(trackOf(null)).toBe("secondary");
     expect(trackOf("primary")).toBe("primary");
     expect(sectionOf(chaptersOf("primary")[1]!)).toBe(2);

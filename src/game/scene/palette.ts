@@ -28,6 +28,8 @@ export const BIRD = {
   band: "#ffffff",
   eye: "#1f2a2a",
 } as const;
+/** The learner figure's head. */
+export const FIGURE = { skin: "#e9b58c", hair: "#3a2a22", eye: "#1f2a2a", cheek: "#e58f78" } as const;
 export const INK = "#22403a";
 /** Chameleon Crossing inks, in the same order as COLOURS in the rules; each has a pattern twin. */
 export const INKS = ["#c8372d", "#2a62c9", "#2f8a4a", "#7a3fb0"] as const;

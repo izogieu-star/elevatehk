@@ -18,6 +18,7 @@ import {
   type WeaveState,
 } from "@/game/sim/weave";
 import { SEED_DECKS } from "@/data/vocabSeed";
+import { UNIT_DECKS } from "@/data/unitSeed";
 const DT = 1 / 60;
 const spells = (word: string, letters: string) => {
   const left = letters.split("");
@@ -58,10 +59,16 @@ describe("star weave wheels", () => {
       }
     }
   });
-  it("never lets a wheel spell a staircase word, so none is revealed early", () => {
-    const vocabulary = SEED_DECKS.flatMap((d) => d.words.map((w) => w.word.toLowerCase()));
-    for (const wheel of WHEELS.flat())
-      for (const word of vocabulary) expect(spells(word, wheel.letters)).toBe(false);
+  it("never asks for a staircase word, so none is revealed early", () => {
+    const themed = SEED_DECKS.flatMap((d) => d.words.map((w) => w.word.toLowerCase()));
+    const units = UNIT_DECKS.flatMap((d) => d.words.map((w) => w.word.toLowerCase()));
+    for (const wheel of WHEELS.flat()) {
+      // The themed chapters' words cannot be made on any wheel at all.
+      for (const word of themed) expect(spells(word, wheel.letters)).toBe(false);
+      // The Level A units include short everyday words (lag, sage), so a wheel may happen to
+      // hold their letters; it only ever counts them as a bonus the learner found unaided.
+      for (const word of units) expect(wheel.targets, wheel.letters).not.toContain(word);
+    }
   });
 });
 describe("star weave line", () => {

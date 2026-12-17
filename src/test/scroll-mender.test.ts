@@ -13,6 +13,7 @@ import {
   type MendState,
 } from "@/game/sim/mend";
 import { SEED_DECKS } from "@/data/vocabSeed";
+import { UNIT_DECKS } from "@/data/unitSeed";
 const DT = 1 / 60;
 const rng = () => mulberry32(7);
 const wrongAt = (s: MendState) =>
@@ -67,7 +68,7 @@ describe("scroll mender passages", () => {
     expect(perLevel(5)).toBeGreaterThanOrEqual(perLevel(3));
   });
   it("never uses a staircase word as a wrong word or a replacement, so none is given away", () => {
-    const vocabulary = new Set(SEED_DECKS.flatMap((d) => d.words.map((w) => w.word.toLowerCase())));
+    const vocabulary = new Set([...SEED_DECKS, ...UNIT_DECKS].flatMap((d) => d.words.map((w) => w.word.toLowerCase())));
     for (const f of fixes)
       for (const word of [f.right, f.wrong, f.decoy]) expect(vocabulary.has(word)).toBe(false);
   });

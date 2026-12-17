@@ -108,7 +108,7 @@ export const PASSAGES: readonly Passage[] = [
       "Concrete and asphalt [absorb|reflect|refuse] sunlight during the day and release the heat slowly after dark.",
       "Tall buildings also [block|invite|measure] the breeze that would otherwise carry warm air away.",
       "Planting trees is one of the most [effective|pointless|expensive] solutions, since leaves provide shade and cool the air as water evaporates.",
-      "As summers grow hotter, such measures are becoming [essential|optional|historical] rather than merely pleasant.",
+      "As summers grow hotter, such measures are becoming [essential|outdated|historical] rather than merely pleasant.",
     ],
   },
   {

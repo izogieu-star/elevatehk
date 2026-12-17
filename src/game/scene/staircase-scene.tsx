@@ -23,6 +23,8 @@ import {
 const HOP_TIME = 0.8;
 const HOP_HEIGHT = 0.95;
 const HOP_PAUSE = 0.55;
+/** How a hop bends the figure: crouch, stretch in the air, squash on landing, lean into the leap. */
+const JUMP = { CROUCH_TIME: 0.3, LAND_TIME: 0.24, CROUCH: 0.2, STRETCH: 0.14, SQUASH: 0.22, LEAN: 0.3 } as const;
 const CAMERA = {
   RADIUS: 9.6,
   HEIGHT: 2.4,
@@ -66,6 +68,8 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
   });
   const clip = useRef<ClipName>("idle");
   const figure = useRef<THREE.Group>(null);
+  // The body inside the figure: squashed, stretched and tilted so a hop reads as a real jump.
+  const body = useRef<THREE.Group>(null);
   // The shadow sun keeps its small, crisp map centred on this point.
   const focus = useRef<THREE.Vector3>(new THREE.Vector3());
   const stoneRefs = useRef<(THREE.Group | null)[]>([]);
@@ -78,6 +82,7 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
     t: 0,
     wait: HOP_PAUSE,
     hopping: false,
+    land: 0,
     look: new THREE.Vector3(),
     started: false,
   });
@@ -121,7 +126,8 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
       if (s.t >= 1) {
         s.at += s.dir;
         s.hopping = false;
-        s.wait = 0.25;
+        s.wait = JUMP.CROUCH_TIME;
+        s.land = JUMP.LAND_TIME;
         clip.current = "idle";
         feedback("land");
         if (s.at === target.current) onArrive(s.at);
@@ -160,6 +166,20 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
     figure.current.position.set(fx, fy + TOP, fz);
     figure.current.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     focus.current.set(fx, fy, fz);
+    // Crouch before take-off, stretch and lean in the air, squash on landing.
+    s.land = Math.max(0, s.land - dt);
+    if (body.current && !still) {
+      const crouch =
+        !s.hopping && s.at !== target.current && !far
+          ? Math.min(1, Math.max(0, 1 - s.wait / JUMP.CROUCH_TIME))
+          : 0;
+      const air = s.hopping ? Math.sin(Math.PI * k) : 0;
+      const squash = s.hopping ? 0 : s.land / JUMP.LAND_TIME;
+      const tall = 1 - JUMP.CROUCH * crouch - JUMP.SQUASH * squash + JUMP.STRETCH * air;
+      const wide = 1 / Math.sqrt(tall);
+      body.current.scale.set(wide, tall, wide);
+      body.current.rotation.x = s.hopping ? JUMP.LEAN * Math.cos(Math.PI * k) : JUMP.LEAN * 0.6 * crouch;
+    }
     // 4. Clouds drift round the stairs at different depths
     cloudRefs.current.forEach((group, i) => {
       const c = clouds[i];
@@ -290,7 +310,9 @@ function World({ position, stand, from, onArrive, onSelect }: Props) {
       </mesh>
       <Suspense fallback={null}>
         <group ref={figure}>
-          <Climber clip={clip} height={1.05} castShadow={shadows} />
+          <group ref={body}>
+            <Climber clip={clip} height={1.25} castShadow={shadows} />
+          </group>
           <mesh rotation-x={-Math.PI / 2} position-y={0.01}>
             <circleGeometry args={[0.42, 20]} />
             <meshBasicMaterial color="#22403a" transparent opacity={0.14} depthWrite={false} />

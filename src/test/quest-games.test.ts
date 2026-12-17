@@ -63,8 +63,8 @@ describe("staircase path", () => {
     expect(wordsFound(2, first)).toBe(6);
     expect(wordsFound(PATH_LENGTH, first)).toBe(12);
   });
-  it("has four chapters of ten stones, each with its own stone names", () => {
-    expect(chaptersOf("secondary").map((c) => c.id)).toEqual([
+  it("has four themed chapters and then the Level A units, each with its own stone names", () => {
+    expect(chaptersOf("secondary").slice(0, 4).map((c) => c.id)).toEqual([
       "digital-world",
       "school-community",
       "everyday-transactions",

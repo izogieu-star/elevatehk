@@ -67,7 +67,7 @@ describe("Badges", () => {
     const all = CHAPTERS.flatMap((c) => c.steps.map((s) => s.id));
     const feather = byId(badgesOf(account({ steps: all })))["feather"]!;
     expect(feather.earned).toBe(true);
-    expect(feather.progress).toBe("10 of 10 chapters");
+    expect(feather.progress).toBe(`${CHAPTERS.length} of ${CHAPTERS.length} chapters`);
   });
   it("keeps the game badge honest with the hall's own list", () => {
     const everyGame = account({ scores: GAME_IDS.map(score) });

@@ -152,6 +152,26 @@ function stones(prefix: string, cuts: readonly [number, number, number, number],
   ];
   return steps;
 }
+/** The Secondary "Level A" word units: fifteen units of two chapters each. */
+export const UNIT_COUNT = 15;
+/** Units whose second chapter holds nine words, because one of theirs is taught elsewhere. */
+const SHORT_UNITS: readonly number[] = [8, 9, 10];
+function unitChapters(): Chapter[] {
+  return Array.from({ length: UNIT_COUNT }, (_, i) => i + 1).flatMap((unit) =>
+    (["a", "b"] as const).map((part) => {
+      const short = part === "b" && SHORT_UNITS.includes(unit);
+      return {
+        id: `unit-${unit}${part}`,
+        track: "secondary" as const,
+        title: `Unit ${unit} · Part ${part.toUpperCase()}`,
+        topic: "Level A",
+        blurb: "Wide-ranging words for reading, writing and discussion.",
+        size: short ? 9 : 10,
+        steps: stones(`u${unit}${part}`, short ? [3, 5, 7, 9] : [3, 6, 8, 10], 5),
+      };
+    }),
+  );
+}
 export const DEFAULT_CHAPTER = "digital-world";
 export const CHAPTERS: readonly Chapter[] = [
   {
@@ -244,6 +264,7 @@ export const CHAPTERS: readonly Chapter[] = [
     size: 10,
     steps: stones("pwe", [3, 6, 8, 10], 5),
   },
+  ...unitChapters(),
 ];
 /** A track's chapters, in order. A learner only ever sees the chapters of their own track. */
 export function chaptersOf(track: Track): Chapter[] {
