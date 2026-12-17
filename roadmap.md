@@ -53,3 +53,10 @@ Approved experience upgrade (16 Dec 2026):
 Current simplification (16 Dec 2026):
 - [x] Remove named portraits and character references from games and vocabulary.
 - [x] Make Rhyme Balloons a Primary-only exact-word listening quiz and verify both tracks.
+
+Book words and 3D fixes (17 Dec 2026):
+- [x] 297 words from the owner's reference book added to Secondary as Sets 1–15 (Parts A and B), with our own meanings, examples and British sound guides; they reach the games as they are uncovered.
+- [x] Word Gem Runner shows three words for its three gems.
+- [x] Climber has a human head and a visible crouch, leap and landing.
+- [ ] Reading-comprehension style exercises built around the Set words — when the owner asks.
+- [ ] Group the 34 Secondary chapters in the chapter row (themed chapters, then Sets) if the long row proves awkward.

@@ -43,7 +43,8 @@ describe("Level A units", () => {
       expect(w.synonyms.length, w.word).toBeGreaterThan(0);
       expect(w.synonyms, w.word).not.toContain(w.word);
       expect(w.antonyms, w.word).not.toContain(w.word);
-      expect(w.ipa, w.word).toMatch(/^\/.+\/$/);
+      expect(w.ipa, w.word).not.toContain("/");
+      expect(w.ipa.length, w.word).toBeGreaterThan(1);
       expect(w.ipa.length, w.word).toBeLessThanOrEqual(60);
       expect(w.say, w.word).toMatch(/[A-Z]{2,}/);
       expect([1, 2, 3], w.word).toContain(w.difficulty);

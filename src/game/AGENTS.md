@@ -7,3 +7,5 @@
 - Keep Beacon Keeper, Sentence Bridge, Cargo Sort and Rhyme Balloons in their pure `sim` modules and shared `english-games.tsx`/`english-scenes.tsx`; word games receive only unlocked staircase words, and Rhyme Balloons receives only opened phonics sets.
 - Rhyme Balloons accepts only the exact spoken word from three unique taught-word options; use `gamesForTrack` for game selection and boards so it stays Primary-only.
 - Use `GameModel` for normalized CC0 models, with a named animation and optional material colour; keep model-specific success and failure motion in the scene's frame loop.
+- Pass a game's number of answer places to `makeQuestion` (`choices`), so a game never shows more words than it can place; Word Gem Runner passes its three lanes.
+- Add the learner figure's head in `addHead` (`shared.tsx`) so every scene shows the same person, and keep hop squash-and-stretch in the staircase scene's frame loop.

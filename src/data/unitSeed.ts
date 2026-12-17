@@ -347,7 +347,7 @@ function parse(): UnitDeck[] {
     [words.slice(0, UNIT_SPLIT), words.slice(UNIT_SPLIT)].forEach((part, i) =>
       decks.push({
         id: `unit-${unit}${i ? "b" : "a"}`,
-        title: `Unit ${unit} · Part ${i ? "B" : "A"}`,
+        title: `Set ${unit} · Part ${i ? "B" : "A"}`,
         description: "Wide-ranging words for reading, writing and discussion.",
         topic: "Level A",
         words: part,
@@ -372,7 +372,8 @@ function parse(): UnitDeck[] {
       antonyms: split(f[5]!),
       example: f[6]!,
       clozeSentence: f[7]!,
-      ipa: f[8]!,
+      // Stored without the slashes; the word card adds them.
+      ipa: f[8]!.replace(/^\/|\/$/g, ""),
       say: f[9]!,
       difficulty: Number(f[10]) as UnitWord["difficulty"],
     });

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { z } from "zod";
 import {
   ArrowRight,
@@ -180,6 +180,11 @@ function ChapterPicker({ account }: { account: Account }) {
     onSuccess: () => query.invalidateQueries({ queryKey: ["quest-account"] }),
   });
   const active = chapterOf(account.profile.chapter);
+  // With many chapters in the row, bring the one being climbed into view.
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [active.id]);
   return (
     <>
       <nav className="chapter-row" aria-label="Chapters">
@@ -188,6 +193,7 @@ function ChapterPicker({ account }: { account: Account }) {
           return (
             <button
               key={c.id}
+              ref={c.id === active.id ? current : undefined}
               className={`chapter-chip ${c.id === active.id ? "active" : ""}`}
               aria-pressed={c.id === active.id}
               disabled={swap.isPending}

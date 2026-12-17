@@ -66,7 +66,7 @@ export function ClimbPanel({ account }: { account: Account }) {
           <span className="quest-label">
             <Mountain size={14} /> SECTION {section} · {chapter.title.toUpperCase()}
           </span>
-          <p className="unit-trail" aria-label={`Unit ${unitsOf(chapter).indexOf(unit) + 1} of 3: ${unit.title}`}>
+          <p className="unit-trail" aria-label={`Unit ${unitsOf(chapter).findIndex((u) => u.id === unit.id) + 1} of 3: ${unit.title}`}>
             {unitsOf(chapter).map((u, i) => {
               const done = unitComplete(u, account.steps, chapter);
               const here = u.id === unit.id;
@@ -94,7 +94,7 @@ export function ClimbPanel({ account }: { account: Account }) {
                 {step.title}
               </h2>
               <p className="unit-tag">
-                UNIT {unitsOf(chapter).indexOf(unit) + 1}: {unit.title.toUpperCase()}
+                UNIT {unitsOf(chapter).findIndex((u) => u.id === unit.id) + 1}: {unit.title.toUpperCase()}
                 {unitDone ? " · CROWNED" : ""}
               </p>
               <p>

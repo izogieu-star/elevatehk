@@ -163,7 +163,8 @@ function unitChapters(): Chapter[] {
       return {
         id: `unit-${unit}${part}`,
         track: "secondary" as const,
-        title: `Unit ${unit} · Part ${part.toUpperCase()}`,
+        // "Set", not "Unit": inside a chapter, "unit" already names its three runs of stones.
+        title: `Set ${unit} · Part ${part.toUpperCase()}`,
         topic: "Level A",
         blurb: "Wide-ranging words for reading, writing and discussion.",
         size: short ? 9 : 10,
