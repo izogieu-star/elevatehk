@@ -346,6 +346,13 @@ describe("Twin Words", () => {
       for (const o of wrong) expect(words[4]!.synonyms).not.toContain(o);
     }
   });
+  it("takes no wrong choice from a word that shares a meaning with the target", () => {
+    const near = [...words, w("7", "big", ["huge", "large"]), w("8", "massive", ["vast", "giant"])];
+    for (let seed = 1; seed < 40; seed++) {
+      const q = makeTwins(words[4]!, near, 5, mulberry32(seed));
+      for (const o of ["large", "giant", "big"]) expect(q.options).not.toContain(o);
+    }
+  });
   it("needs every twin circled, and pays a bonus for speed", () => {
     const s = createTwins(words, rng());
     s.q = makeTwins(words[0]!, words, 3, rng());

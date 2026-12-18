@@ -51,9 +51,16 @@ export function makeTwins(word: TwinWord, pool: readonly TwinWord[], level: numb
   const right = shuffle(rng, word.synonyms).slice(0, shape.twins);
   const taken = (list: readonly string[], c: string) => list.some((x) => same(x, c));
   // The word's own opposite is the trap on harder levels; the rest come from other words.
+  // A word that shares a meaning with this one is left out, so no wrong choice is also right.
+  const kin = (w: TwinWord) =>
+    taken(word.synonyms, w.word) ||
+    taken(w.synonyms, word.word) ||
+    w.synonyms.some((x) => taken(word.synonyms, x));
   const others = shuffle(
     rng,
-    pool.filter((w) => w.id !== word.id).flatMap((w) => [...w.synonyms, ...w.antonyms]),
+    pool
+      .filter((w) => w.id !== word.id && !kin(w))
+      .flatMap((w) => [...w.synonyms, ...w.antonyms]),
   );
   const wrong: string[] = [];
   for (const c of [...(level >= 4 ? word.antonyms.slice(0, 1) : []), ...others]) {
