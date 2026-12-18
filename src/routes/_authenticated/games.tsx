@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
+  ArrowDownUp,
   ArrowLeft,
   ArrowRight,
   Balloon,
@@ -11,14 +12,18 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudRain,
+  Fish,
   Gem,
   Lamp,
   Layers,
   Lock,
+  NotebookPen,
   PackageCheck,
   Pause,
   ScrollText,
+  Shuffle,
   Sparkles,
+  Sprout,
   TramFront,
   Play,
 } from "lucide-react";
@@ -49,6 +54,15 @@ import { pageHead } from "@/lib/head";
 import { BeaconGame, BridgeGame, CargoGame, RhymeGame } from "@/components/quest/games/english-games";
 import { SOUND_SETS, soundOpen } from "@/lib/phonics";
 import type { SoundWord } from "@/game/sim/rhyme";
+import {
+  GrabGame,
+  RootsGame,
+  ScaleGame,
+  TideGame,
+  TwinsGame,
+} from "@/components/quest/games/word-arcade";
+import { GRAB, grabWords } from "@/game/sim/grab";
+import { TWINS, twinWords } from "@/game/sim/twins";
 const RunnerScene = lazy(() => import("@/game/scene/runner-scene"));
 const GlideScene = lazy(() => import("@/game/scene/glide-scene"));
 const ART = {
@@ -64,8 +78,13 @@ const ART = {
   bridge: Blocks,
   cargo: PackageCheck,
   rhyme: Balloon,
+  tide: Fish,
+  grab: Shuffle,
+  scale: ArrowDownUp,
+  roots: Sprout,
+  twins: NotebookPen,
 };
-const WORD_MISSIONS: readonly GameId[] = ["beacon", "bridge", "cargo"];
+const WORD_MISSIONS: readonly GameId[] = ["beacon", "bridge", "cargo", "grab", "twins"];
 export const Route = createFileRoute("/_authenticated/games")({
   validateSearch: z.object({ game: z.string().optional() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(contentOptions()),
@@ -89,8 +108,13 @@ function Games() {
   const wordsReady = words.length >= MATCH.MIN_WORDS;
   const availableGames = gamesForTrack(primary ? "primary" : "secondary");
   const chosen = availableGames.find((g) => g.id === game);
+  // Some games need more than a handful of uncovered words: enough of the right kind.
+  const short: Partial<Record<GameId, boolean>> = {
+    grab: grabWords(words, primary).length < GRAB.MIN_WORDS,
+    twins: twinWords(words).length < TWINS.MIN_WORDS,
+  };
   const selected: GameId | null =
-    chosen && (WORD_MISSIONS.includes(chosen.id) ? wordsReady : chosen.kind === "mission" || wordsReady) ? chosen.id : null;
+    chosen && !short[chosen.id] && (WORD_MISSIONS.includes(chosen.id) ? wordsReady : chosen.kind === "mission" || wordsReady) ? chosen.id : null;
   const taughtSounds = account.finished.filter((k) => k.startsWith("phonics:")).map((k) => k.slice(8));
   const rhymeBank: SoundWord[] = SOUND_SETS.filter((_, i) => soundOpen(i, taughtSounds)).flatMap((set) =>
     set.words.map(([word, sounds, near, picture]) => ({ word, sounds, near: near.map((x) => x[0]!).filter(Boolean), ...(picture ? { picture } : {}) })),
@@ -125,6 +149,16 @@ function Games() {
             <CargoGame words={words} />
           ) : selected === "rhyme" ? (
             <RhymeGame bank={rhymeBank} />
+          ) : selected === "tide" ? (
+            <TideGame gentle={primary} />
+          ) : selected === "grab" ? (
+            <GrabGame words={words} gentle={primary} />
+          ) : selected === "scale" ? (
+            <ScaleGame />
+          ) : selected === "roots" ? (
+            <RootsGame />
+          ) : selected === "twins" ? (
+            <TwinsGame words={words} />
           ) : (
             <MendGame start={account.progress.find((p) => p.game === "mend")?.stage ?? 1} />
           )}
@@ -160,9 +194,13 @@ function Games() {
                           : "")
                       : "Not played yet"}
                   </p>
-                  {(g.kind === "word" || WORD_MISSIONS.includes(g.id)) && !wordsReady ? (
+                  {((g.kind === "word" || WORD_MISSIONS.includes(g.id)) && !wordsReady) ||
+                  short[g.id] ? (
                     <Link className="secondary-button" to="/learn">
-                      <Lock size={15} /> Uncover {MATCH.MIN_WORDS} words on the staircase to play
+                      <Lock size={15} />{" "}
+                      {wordsReady
+                        ? "Uncover more words on the staircase to play"
+                        : `Uncover ${MATCH.MIN_WORDS} words on the staircase to play`}
                     </Link>
                   ) : (
                     <Link className="primary-button" to="/games" search={{ game: g.id }}>

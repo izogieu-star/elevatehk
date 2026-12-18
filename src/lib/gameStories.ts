@@ -78,6 +78,36 @@ const STORIES = {
     win: "Every word found. The balloons brighten the sky.",
     lose: "The balloons are tethered safely, ready for another round.",
   },
+  tide: {
+    hero: "pritty",
+    intro: "The tide carries letters past the window. Turn them into words before it turns.",
+    win: "The reef glows with every word you caught.",
+    lose: "The tide has gone out. It will bring new letters back.",
+  },
+  grab: {
+    hero: "aat",
+    intro: "The letters have tumbled out of order. Grab them and spell the word that fits.",
+    win: "Every tile is back in its place.",
+    lose: "Time is up. The tiles are waiting to be sorted again.",
+  },
+  scale: {
+    hero: "kelechi",
+    intro: "Some words say a little and some say a lot. Line them up from least to most.",
+    win: "Every word sits exactly where it belongs on the scale.",
+    lose: "The scale is still tipping. Another round will steady it.",
+  },
+  roots: {
+    hero: "kelechi",
+    intro: "Long words grow from short roots. Learn a root and you can read a whole family.",
+    win: "The roots hold fast, and new words are growing from them.",
+    lose: "The roots you found are planted. They will be here next time.",
+  },
+  twins: {
+    hero: "pritty",
+    intro: "Each word on the notepad has a twin in the list. Circle it quickly.",
+    win: "The page is full of matched twins.",
+    lose: "The page is half filled. Pick up the pen again soon.",
+  },
 } satisfies Record<string, Story>;
 
 export const STORY_IDS = Object.keys(STORIES) as (keyof typeof STORIES)[];

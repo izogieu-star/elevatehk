@@ -20,7 +20,7 @@ import {
   AGES,
   needsParent,
 } from "./quest-rules";
-import { GAME_IDS } from "@/game/registry";
+import { GAME_IDS, scoreCap } from "@/game/registry";
 import {
   canPlay,
   climbPosition,
@@ -762,7 +762,7 @@ export const saveGame = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       game: z.enum(GAME_IDS),
-      score: z.number().int().min(0).max(1000),
+      score: z.number().int().min(0).max(20000),
       id: z.string().uuid(),
       won: z.boolean().default(false),
       stage: z.number().int().min(1).max(5).default(1),
@@ -773,7 +773,8 @@ export const saveGame = createServerFn({ method: "POST" })
         .array(z.object({ id: z.string().max(80), ok: z.boolean() }))
         .max(60)
         .optional(),
-    }),
+    })
+      .refine((d) => d.score <= scoreCap(d.game), "That score is too high for this game."),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");

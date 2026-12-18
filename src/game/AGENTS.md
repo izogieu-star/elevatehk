@@ -9,3 +9,7 @@
 - Use `GameModel` for normalized CC0 models, with a named animation and optional material colour; keep model-specific success and failure motion in the scene's frame loop.
 - Pass a game's number of answer places to `makeQuestion` (`choices`), so a game never shows more words than it can place; Word Gem Runner passes its three lanes.
 - Add the learner figure's head in `addHead` (`shared.tsx`) so every scene shows the same person, and keep hop squash-and-stretch in the staircase scene's frame loop.
+- Keep the five flat board games (Word Tide, Letter Grab, Word Scale, Root Finder, Twin Words) in their pure `sim` modules with screens in `word-arcade.tsx`; they are pages, not 3D scenes, because the owner asked for the look of reference videos, and each drives `step` with the shared `useTicker`.
+- Load `tide-bank.ts` only with a dynamic `import()` from the game screen (or a test): it is a large word book and must stay out of server memory and other pages.
+- Give a game `track: "secondary-only"` to keep it off Primary and list it in `HIGH_SCORING` (`registry.ts`) when it scores in hundreds per answer; `scoreCap` is what the server checks, and the database allows the same ceiling.
+- Keep authored game banks (`scale-bank.ts`, `roots-bank.ts`) free of staircase headwords, as the tests check, so no game shows a word the learner has not reached.

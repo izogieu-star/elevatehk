@@ -5519,3 +5519,859 @@ a.sound-set:hover,
   .cargo-buttons, .rhyme-buttons { gap: .4rem; }
   .cargo-buttons button, .rhyme-buttons button { font-size: .78rem; }
 }
+
+/* The five flat word games (Word Tide, Letter Grab, Word Scale, Root Finder, Twin Words).
+   Each board has its own colour world, so its colours are named here and used nowhere else. */
+:root {
+  --arcade-light: oklch(0.99 0 0);
+  --arcade-ink: oklch(0.2 0.02 250);
+  --arcade-right: oklch(0.74 0.19 140);
+  --arcade-right-ink: oklch(0.42 0.14 145);
+  --arcade-wrong: oklch(0.62 0.2 28);
+  --tide-deep: oklch(0.25 0.045 230);
+  --tide-frame: oklch(0.18 0.035 235);
+  --tide-water: oklch(0.7 0.095 222);
+  --tide-water-deep: oklch(0.55 0.09 228);
+  --tide-fish: oklch(0.42 0.07 232);
+  --tide-glow: oklch(0.8 0.15 80);
+  --grab-bg: oklch(0.46 0.2 312);
+  --grab-deep: oklch(0.3 0.15 312);
+  --scale-bg: oklch(0.44 0.07 205);
+  --scale-deep: oklch(0.22 0.045 220);
+  --roots-bg: oklch(0.37 0.13 25);
+  --roots-deep: oklch(0.2 0.07 25);
+  --roots-ink: oklch(0.36 0.1 40);
+  --roots-chip: oklch(0.8 0.14 68);
+  --twins-bg: oklch(0.4 0 0);
+  --twins-deep: oklch(0.27 0 0);
+  --twins-page: oklch(0.94 0.03 20);
+  --twins-pad: oklch(0.98 0.012 30);
+  --twins-line: oklch(0.8 0.025 20);
+}
+.mission-arcade .game-stage {
+  height: auto;
+  min-height: 420px;
+  touch-action: manipulation;
+  border: 0;
+  color: var(--arcade-light);
+  font-family: var(--font-display);
+}
+.mission-arcade .game-stage button {
+  font: inherit;
+  cursor: pointer;
+}
+.mission-arcade .game-stage button:focus-visible,
+.tide-keys button:focus-visible {
+  outline: 3px solid var(--arcade-light);
+  outline-offset: 2px;
+}
+.arcade-chip {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 0 auto;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--arcade-ink);
+  background: color-mix(in oklch, var(--arcade-light) 72%, transparent);
+}
+.arcade-chip span {
+  padding: 5px 10px;
+}
+.arcade-chip span + span {
+  border-left: 1px solid color-mix(in oklch, var(--arcade-ink) 25%, transparent);
+}
+.arcade-chip b {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Word Tide */
+.game-card.tide {
+  background: linear-gradient(170deg, var(--sky-deep) 0%, var(--card) 62%);
+}
+.mission-tide .game-stage {
+  min-height: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--tide-deep);
+}
+.tide-tank {
+  padding: 10px 12px 12px;
+}
+.tide-window {
+  position: relative;
+  height: clamp(190px, 34vh, 300px);
+  max-width: 440px;
+  margin: 14px auto 12px;
+  border: 5px solid var(--tide-frame);
+  border-radius: 46% 46% 10px 10px / 34% 34% 10px 10px;
+  background: radial-gradient(120% 90% at 50% 20%, var(--tide-water) 0%, var(--tide-water-deep) 100%);
+  overflow: hidden;
+}
+.tide-dial {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  border: 4px solid var(--tide-frame);
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--tide-water) calc(var(--left) * 360deg),
+    var(--tide-deep) 0
+  );
+  z-index: 2;
+}
+.tide-fish {
+  position: absolute;
+  left: -70px;
+  width: 64px;
+  height: 64px;
+  color: var(--tide-fish);
+  fill: var(--tide-fish);
+  animation: tide-swim 15s linear infinite;
+}
+.tide-fish.one {
+  top: 30%;
+}
+.tide-fish.two {
+  top: 58%;
+  width: 40px;
+  height: 40px;
+  animation-duration: 21s;
+  animation-delay: -8s;
+}
+.tide-fish.three {
+  top: 74%;
+  width: 28px;
+  height: 28px;
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+@keyframes tide-swim {
+  to {
+    transform: translateX(560px);
+  }
+}
+.tide-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  display: grid;
+  justify-items: center;
+  min-width: 92px;
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--arcade-light) 82%, transparent);
+  color: var(--tide-deep);
+  font-size: 17px;
+  font-weight: 700;
+  transform: translateX(-50%);
+  animation: tide-rise 2.4s ease-out both;
+}
+.tide-bubble b {
+  font-size: 13px;
+  color: var(--gold-ink-deep);
+}
+@keyframes tide-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 30px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -150px) scale(1);
+  }
+}
+.tide-note {
+  position: absolute;
+  inset: auto 10px 10px;
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--arcade-light);
+  text-shadow: 0 1px 3px var(--tide-deep);
+}
+.tide-rings {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1.6vw, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tide-rings li {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 10.5vw, 46px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--tide-glow) calc(var(--fill) * 360deg),
+    var(--tide-frame) 0
+  );
+}
+.tide-rings span {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tide-water-deep);
+  color: var(--arcade-light);
+  font-size: 11px;
+  font-weight: 700;
+}
+.tide-rings .full span {
+  background: var(--tide-glow);
+  color: var(--tide-deep);
+}
+.tide-keys {
+  margin-top: -1px;
+  padding: 10px 6px 0;
+  border-radius: 0 0 16px 16px;
+  background: var(--tide-water-deep);
+  overflow: hidden;
+  font-family: var(--font-display);
+  touch-action: manipulation;
+}
+.tide-typed {
+  position: relative;
+  max-width: 380px;
+  margin: 0 auto 10px;
+}
+.tide-typed p {
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 44px 6px 12px;
+  background: var(--arcade-light);
+  color: var(--tide-water-deep);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  text-align: left;
+}
+.tide-typed b {
+  color: var(--tide-deep);
+  font-weight: 700;
+}
+.tide-typed i {
+  display: inline-block;
+  width: 2px;
+  height: 22px;
+  margin-left: 1px;
+  vertical-align: -3px;
+  background: var(--tide-deep);
+  animation: tide-caret 1s steps(1) infinite;
+}
+@keyframes tide-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.tide-typed button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--arcade-wrong);
+  color: var(--arcade-light);
+}
+.tide-row {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 1vw, 6px);
+  margin-bottom: 8px;
+}
+.tide-row button {
+  flex: 0 1 44px;
+  min-width: 0;
+  height: 46px;
+  border-radius: 6px;
+  background: var(--tide-frame);
+  color: var(--arcade-light);
+  font-size: 18px;
+  font-weight: 700;
+}
+.tide-row button:active {
+  background: var(--tide-water);
+  color: var(--tide-deep);
+}
+.tide-row .wide {
+  flex-basis: 62px;
+  display: grid;
+  place-items: center;
+}
+.tide-enter {
+  display: block;
+  width: calc(100% + 12px);
+  min-height: 52px;
+  margin: 4px -6px 0;
+  background: var(--tide-frame);
+  color: var(--arcade-light);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.tide-enter:active {
+  background: var(--tide-deep);
+}
+
+/* Letter Grab */
+.game-card.grab {
+  background: linear-gradient(170deg, var(--lavender) 0%, var(--card) 62%);
+}
+.mission-grab .game-stage {
+  background: linear-gradient(180deg, var(--grab-bg) 0%, var(--grab-bg) 82%, var(--grab-deep) 82%);
+}
+.grab-board {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 12px;
+  min-height: 420px;
+  padding: 10px 12px 26px;
+}
+.grab-panel {
+  width: min(100%, 420px);
+  margin: 6px auto 0;
+  padding: 0 16px 14px;
+  border: 3px solid var(--grab-deep);
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--grab-deep) 78%, transparent);
+  text-align: center;
+}
+.grab-panel p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.grab-boxes {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: -3px auto 0;
+  padding: 6px 8px;
+  border-radius: 0 0 10px 10px;
+  background: var(--grab-deep);
+}
+.grab-boxes span {
+  display: grid;
+  place-items: center;
+  width: clamp(22px, 7vw, 32px);
+  height: 34px;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--arcade-light) 16%, transparent);
+  font-size: 18px;
+  font-weight: 700;
+}
+.grab-boxes .locked {
+  background: var(--gold);
+  color: var(--arcade-ink);
+}
+.grab-boxes.done span {
+  background: var(--arcade-right);
+  color: var(--arcade-ink);
+}
+.grab-tools {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.grab-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid color-mix(in oklch, var(--arcade-light) 70%, transparent);
+  border-radius: 8px;
+  color: var(--arcade-light);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.grab-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.grab-tools small {
+  opacity: 0.8;
+}
+.grab-note {
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.grab-tiles {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(4px, 1.4vw, 8px);
+  animation: rise-in 0.3s ease both;
+}
+.grab-tiles button {
+  width: clamp(38px, 11vw, 54px);
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: var(--arcade-light);
+  color: var(--arcade-ink);
+  box-shadow: 0 4px 0 color-mix(in oklch, var(--arcade-ink) 35%, transparent);
+  font-size: clamp(22px, 6vw, 30px);
+  font-weight: 800;
+}
+.grab-tiles button:disabled {
+  opacity: 0.28;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Word Scale */
+.game-card.scale {
+  background: linear-gradient(170deg, var(--sage) 0%, var(--card) 62%);
+}
+.mission-scale .game-stage {
+  background: radial-gradient(90% 70% at 50% 40%, var(--scale-bg) 0%, var(--scale-deep) 100%);
+}
+.scale-board {
+  display: grid;
+  gap: 8px;
+  min-height: 420px;
+  padding: 10px 12px 0;
+  text-align: center;
+}
+.scale-by {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.scale-end {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  opacity: 0.75;
+}
+.scale-cards {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 400px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.scale-cards li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  min-height: 64px;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--arcade-light);
+  color: var(--arcade-ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: box-shadow 0.15s ease;
+}
+.scale-cards li.held {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: 0 14px 26px -10px var(--scale-deep);
+}
+.scale-cards.right li,
+.scale-cards.wrong li {
+  cursor: default;
+}
+.scale-cards li.ok {
+  box-shadow: inset 0 0 0 3px var(--arcade-right);
+}
+.scale-cards li.off {
+  box-shadow: inset 0 0 0 3px var(--arcade-wrong);
+}
+.scale-word {
+  grid-column: 2;
+  display: grid;
+}
+.scale-word b {
+  font-size: 21px;
+  font-weight: 700;
+}
+.scale-word small {
+  font-size: 13px;
+  line-height: 1.3;
+  font-family: var(--font-sans);
+}
+.scale-arrows {
+  display: grid;
+  gap: 2px;
+}
+.scale-arrows button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--scale-bg);
+}
+.scale-arrows button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.scale-info,
+.scale-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--scale-bg);
+  color: var(--arcade-light);
+  font-weight: 700;
+}
+.scale-info[aria-pressed="true"] {
+  background: var(--scale-deep);
+}
+.scale-cards .ok .scale-mark {
+  background: var(--arcade-right-ink);
+}
+.scale-cards .off .scale-mark {
+  background: var(--arcade-wrong);
+}
+.scale-result {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.scale-submit {
+  width: calc(100% + 24px);
+  min-height: 56px;
+  margin: 4px -12px 0;
+  align-self: end;
+  background: var(--scale-deep);
+  color: var(--sky-deep);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Root Finder */
+.game-card.roots {
+  background: linear-gradient(170deg, var(--peach) 0%, var(--card) 62%);
+}
+.mission-roots .game-stage {
+  background: radial-gradient(110% 80% at 50% 30%, var(--roots-bg) 0%, var(--roots-deep) 100%);
+}
+.roots-board {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 420px;
+  padding: 10px 12px 18px;
+  text-align: center;
+}
+.roots-bonus {
+  margin: -4px 0 0;
+  text-align: right;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.roots-board h3 {
+  margin: 4px 0 2px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--arcade-light);
+}
+.roots-card,
+.roots-build {
+  width: min(100%, 420px);
+  margin: 0 auto;
+  animation: rise-in 0.3s ease both;
+}
+.roots-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 10px 12px;
+  border-radius: 6px;
+  background: var(--arcade-light);
+  color: var(--roots-ink);
+}
+.roots-card strong {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.roots-card > span,
+.roots-card p {
+  margin: 0;
+  font-size: 12px;
+  font-family: var(--font-sans);
+  opacity: 0.85;
+}
+.roots-card p {
+  min-height: 2.6em;
+  font-size: 13px;
+}
+.roots-examples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.roots-examples button {
+  min-height: 44px;
+  padding: 4px 2px;
+  border-radius: 5px;
+  background: var(--roots-chip);
+  color: var(--roots-deep);
+  font-size: clamp(11px, 3.2vw, 14px);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.roots-examples button[aria-pressed="true"] {
+  background: var(--terracotta);
+  color: var(--arcade-light);
+}
+.roots-build > div {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 22px;
+}
+.roots-build span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 52px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--arcade-light);
+  color: var(--roots-ink);
+  font-size: 20px;
+  font-weight: 700;
+}
+.roots-build span + span::before {
+  content: "+";
+  position: absolute;
+  left: -17px;
+  color: var(--roots-chip);
+  font-size: 22px;
+}
+.roots-build .gap {
+  min-width: 84px;
+  box-shadow: inset 0 0 0 3px var(--roots-chip);
+}
+.roots-build small {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--arcade-light);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.roots-build p {
+  margin: 34px 0 0;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  opacity: 0.9;
+}
+.roots-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 420px);
+  margin: 6px auto 0;
+}
+.roots-options button {
+  min-height: 46px;
+  border-radius: 3px;
+  background: var(--roots-deep);
+  color: var(--arcade-light);
+  font-size: 16px;
+  font-weight: 700;
+}
+.roots-options button:disabled {
+  color: color-mix(in oklch, var(--arcade-light) 40%, transparent);
+  cursor: default;
+}
+.roots-options button.right:disabled {
+  background: var(--arcade-right);
+  color: var(--arcade-ink);
+}
+
+/* Twin Words */
+.game-card.twins {
+  background: linear-gradient(170deg, var(--peach) 0%, var(--card) 62%);
+}
+.mission-twins .game-stage {
+  background: radial-gradient(100% 80% at 50% 40%, var(--twins-bg) 0%, var(--twins-deep) 100%);
+}
+.twins-desk {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 420px;
+  padding: 10px 12px 14px;
+}
+.twins-page {
+  position: relative;
+  width: min(100%, 330px);
+  margin: 8px auto 0;
+  padding: 10px 14px 20px;
+  background: var(--twins-page);
+  color: var(--arcade-ink);
+  box-shadow: 0 10px 24px -12px var(--arcade-ink);
+}
+.twins-page > b {
+  display: block;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--twins-line);
+  font-size: 13px;
+  text-align: left;
+}
+.twins-lines {
+  position: absolute;
+  inset: 40px 14px 18px;
+  display: grid;
+  align-content: space-between;
+}
+.twins-lines i {
+  height: 5px;
+  border-radius: 2px;
+  background: var(--twins-line);
+  transition: background 0.4s ease;
+}
+.twins-lines i.on {
+  background: var(--arcade-right);
+}
+.twins-pad {
+  position: relative;
+  width: 78%;
+  margin: 22px auto 0;
+  border: 3px solid var(--arcade-ink);
+  border-top-width: 10px;
+  border-top-style: dashed;
+  background: var(--twins-pad);
+  box-shadow: 5px 6px 0 color-mix(in oklch, var(--arcade-ink) 28%, transparent);
+  animation: rise-in 0.28s ease both;
+}
+.twins-pad header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border-bottom: 2px solid var(--twins-line);
+}
+.twins-pad strong {
+  font-size: 18px;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.twins-pad header span {
+  display: flex;
+  gap: 4px;
+}
+.twins-pad header i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--twins-line);
+  color: var(--arcade-right-ink);
+}
+.twins-pad header i.on {
+  border-color: var(--arcade-right-ink);
+}
+.twins-pad button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--twins-line);
+  color: var(--arcade-ink);
+  font-size: 16px;
+}
+.twins-pad button:last-child {
+  border-bottom: 0;
+}
+.twins-pad button span {
+  padding: 4px 22px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.twins-pad .circled span {
+  border-color: var(--arcade-right-ink);
+  font-weight: 700;
+}
+.twins-pad .missed span {
+  border: 2px dashed var(--arcade-right-ink);
+}
+.twins-pad .crossed span {
+  color: var(--arcade-wrong);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.twins-pad button:disabled {
+  cursor: default;
+}
+.twins-note {
+  min-height: 2.8em;
+  margin: 0 auto;
+  max-width: 340px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tide-fish,
+  .tide-bubble,
+  .tide-typed i,
+  .grab-tiles,
+  .roots-card,
+  .roots-build,
+  .twins-pad {
+    animation: none;
+  }
+  .tide-fish {
+    left: 12%;
+  }
+}
+@media (max-width: 700px) {
+  /* Keep the window short on phones so the keyboard stays in reach. */
+  .tide-window {
+    height: clamp(130px, 22vh, 220px);
+    margin: 8px auto 10px;
+  }
+  .tide-row button {
+    height: 42px;
+  }
+  .tide-row {
+    margin-bottom: 6px;
+  }
+}

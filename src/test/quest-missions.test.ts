@@ -329,7 +329,7 @@ describe("Word Match", () => {
   });
 });
 describe("games hall", () => {
-  it("lists the three word games and all nine missions, and nothing else", () => {
+  it("lists the three word games and every mission, and nothing else", () => {
     expect(GAMES.map((g) => g.id)).toEqual([
       "runner",
       "glide",
@@ -343,11 +343,16 @@ describe("games hall", () => {
       "bridge",
       "cargo",
       "rhyme",
+      "tide",
+      "grab",
+      "scale",
+      "roots",
+      "twins",
     ]);
-    expect(MISSION_GAMES).toEqual(["rain", "tram", "lantern", "weave", "mend", "beacon", "bridge", "cargo", "rhyme"]);
+    expect(MISSION_GAMES).toEqual(["rain", "tram", "lantern", "weave", "mend", "beacon", "bridge", "cargo", "rhyme", "tide", "grab", "scale", "roots", "twins"]);
   });
   it("offers only the English games, keeping the hidden ones valid for their saved scores", () => {
-    expect(OPEN_GAMES.map((g) => g.id)).toEqual(["runner", "glide", "match", "weave", "mend", "beacon", "bridge", "cargo", "rhyme"]);
+    expect(OPEN_GAMES.map((g) => g.id)).toEqual(["runner", "glide", "match", "weave", "mend", "beacon", "bridge", "cargo", "rhyme", "tide", "grab", "scale", "roots", "twins"]);
     expect(GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(["rain", "tram", "lantern"]));
   });
 });

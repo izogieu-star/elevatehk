@@ -60,3 +60,7 @@ Book words and 3D fixes (17 Dec 2026):
 - [x] Climber has a human head and a visible crouch, leap and landing.
 - [ ] Reading-comprehension style exercises built around the Set words — when the owner asks.
 - [ ] Group the 34 Secondary chapters in the chapter row (themed chapters, then Sets) if the long row proves awkward.
+
+Five games from the owner's videos (18 Dec 2026):
+- [x] Five new English games modelled on the owner's videos, each under our own name: Word Tide (word bubbles), Letter Grab (word snatchers), Word Scale (continuum), Root Finder (taking root), Twin Words (editor's choice). All five on Secondary; only Word Tide and Letter Grab on Primary, at Primary difficulty. Played on Secondary at 390px and Word Tide on Primary at 320px.
+- [ ] Play Letter Grab on a Primary account that has uncovered at least four words — the owner's Primary side has too few, so the card is locked there.
